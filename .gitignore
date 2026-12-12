@@ -1,0 +1,33 @@
+# Build & publish artifacts
+bin/
+obj/
+publish/
+out/
+
+# User runtime data, local database, covers, and API keys (NEVER commit)
+/Data/
+*.db
+*.db-shm
+*.db-wal
+settings.json
+**/settings.json
+covers/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# OS & temporary files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+*.tmp

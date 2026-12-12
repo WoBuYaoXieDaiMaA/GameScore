@@ -1,0 +1,37 @@
+<Window x:Class="GameScore.App.Views.InputDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:GameScore.App.Views"
+        Width="420" Height="260" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgPrimaryBrush}">
+    <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <views:DarkTitleBar x:Name="TitleBar" Grid.Row="0" ShowMinMax="False"/>
+
+            <Grid Grid.Row="1" Margin="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <TextBlock x:Name="PrimaryLabel" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="PrimaryBox"/>
+                    <TextBlock x:Name="SecondaryLabel" Style="{StaticResource FieldLabelStyle}"/>
+                    <TextBox x:Name="SecondaryBox"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                    <Button Content="取消" Style="{StaticResource MinimalPillButtonStyle}" Margin="0,0,8,0" Click="OnCancelClick"/>
+                    <Button Content="确定" Style="{StaticResource MinimalPrimaryPillStyle}" IsDefault="True" Click="OnOkClick"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
