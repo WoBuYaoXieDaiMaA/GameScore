@@ -6,17 +6,17 @@
         Title="GameScore — 个人游戏评价与榜单管理"
         Width="1280" Height="760" MinWidth="1020" MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgPrimaryBrush}">
+        Background="{DynamicResource BgPrimaryBrush}">
 
     <Window.Resources>
         <ContextMenu x:Key="SidebarListContextMenu">
             <MenuItem Header="置顶" Click="OnPinListContextClick"/>
             <MenuItem Header="重命名" Click="OnRenameListContextClick"/>
-            <MenuItem Header="删除榜单" Foreground="#FF8A8A" Click="OnDeleteListContextClick"/>
+            <MenuItem Header="删除榜单" Foreground="{DynamicResource DangerFgBrush}" Click="OnDeleteListContextClick"/>
         </ContextMenu>
     </Window.Resources>
 
-    <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+    <Border BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -33,8 +33,8 @@
                 </Grid.ColumnDefinitions>
 
         <!-- 1. MINIMALIST LEFT NAVIGATION RAIL -->
-        <Border Grid.Column="0" Background="{StaticResource BgSecondaryBrush}"
-                BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{DynamicResource BgSecondaryBrush}"
+                BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="0,0,1,0">
             <Grid Margin="0,16,0,16">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -92,20 +92,20 @@
                                                 </Border>
                                                 <!-- Subtle pushpin outline icon -->
                                                 <Path Width="10" Height="10" Stretch="Uniform"
-                                                      Stroke="{StaticResource GoldBrush}" StrokeThickness="1.35"
+                                                      Stroke="{DynamicResource GoldBrush}" StrokeThickness="1.35"
                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                                                       Data="M 11 2 L 16 7 M 12.5 3.5 L 8.5 7.5 L 6 7 L 5 8 L 10 13 L 11 12 L 10.5 9.5 L 14.5 5.5 M 7.5 10.5 L 3 15"
                                                       Visibility="{Binding IsPinned, Converter={StaticResource BoolToVis}}"/>
                                             </Grid>
                                             <!-- Divider separating pinned lists from normal lists -->
-                                            <Border Width="26" Height="1.5" CornerRadius="1" Background="#35445E"
+                                            <Border Width="26" Height="1.5" CornerRadius="1" Background="{DynamicResource DividerBrush}"
                                                     HorizontalAlignment="Center" Margin="0,8,0,2"
                                                     Visibility="{Binding ShowBottomDivider, Converter={StaticResource BoolToVis}}"/>
                                         </StackPanel>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource BgHoverBrush}"/>
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
                                                 <Setter TargetName="Pill" Property="Effect">
                                                     <Setter.Value>
                                                         <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="3" Opacity="0.45"/>
@@ -113,8 +113,8 @@
                                                 </Setter>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Pill" Property="Background" Value="#213554"/>
-                                                <Setter TargetName="Pill" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentSoftBgBrush}"/>
+                                                <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                                 <Setter TargetName="Pill" Property="BorderThickness" Value="1.5"/>
                                                 <Setter TargetName="Pill" Property="Effect">
                                                     <Setter.Value>
@@ -131,7 +131,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="Bold"
-                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -152,9 +152,9 @@
                     <Button x:Name="ExportRailButton" Style="{StaticResource RailIconButtonStyle}" Margin="0,0,0,6"
                             ToolTip="导出备份 (CSV / JSON)" Click="OnExportMenuClick">
                         <Button.ContextMenu>
-                            <ContextMenu Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrushDark}" Foreground="{StaticResource TextPrimaryBrush}">
-                                <MenuItem Header="导出为 CSV 表格" Click="OnExportCsvClick" Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <MenuItem Header="导出为 JSON 备份" Click="OnExportJsonClick" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <ContextMenu Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrushDark}" Foreground="{DynamicResource TextPrimaryBrush}">
+                                <MenuItem Header="导出为 CSV 表格" Click="OnExportCsvClick" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <MenuItem Header="导出为 JSON 备份" Click="OnExportJsonClick" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                         <Path Width="18" Height="18" Stretch="Uniform"
@@ -189,11 +189,11 @@
                 <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding SelectedSidebarList.Name, FallbackValue=游戏库}" FontSize="20" FontWeight="Bold"/>
-                        <Border Background="{StaticResource BgCardBrush}" CornerRadius="10" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding SelectedSidebarList.GameCount, StringFormat={}{0} 款}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <Border Background="{DynamicResource BgCardBrush}" CornerRadius="10" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SelectedSidebarList.GameCount, StringFormat={}{0} 款}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </Border>
                     </StackPanel>
-                    <TextBlock Text="{Binding SelectedSidebarList.Description}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                    <TextBlock Text="{Binding SelectedSidebarList.Description}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                Margin="0,3,0,0" Visibility="{Binding SelectedSidebarList.Description, Converter={StaticResource NullToVis}}"/>
                 </StackPanel>
 
@@ -272,8 +272,8 @@
                             <Setter Property="ToolTip" Value="选择模式（多选游戏进行批量匹配或删除）"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsSelectionMode}" Value="True">
-                                    <Setter Property="Background" Value="#213554"/>
-                                    <Setter Property="Foreground" Value="#7FB0FF"/>
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBgBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentSoftFgBrush}"/>
                                     <Setter Property="ToolTip" Value="退出选择模式"/>
                                 </DataTrigger>
                             </Style.Triggers>
@@ -288,7 +288,7 @@
                 <TextBox Grid.Column="2" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="搜索中文名、英文原名、平台、原版备注、短评或长评"/>
                 <TextBlock Grid.Column="2" Text="🔍 搜索库内游戏名 / 英文名 / 平台 / 短评 / 长评..."
-                           Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0"
+                           Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0"
                            Visibility="{Binding SearchQuery, Converter={StaticResource InverseNullToVis}}"/>
 
                 <ComboBox Grid.Column="4" ItemsSource="{Binding PlatformFilters}" SelectedItem="{Binding SelectedPlatformFilter}"/>
@@ -296,7 +296,7 @@
                 <CheckBox Grid.Column="8" Content="仅看已评分" IsChecked="{Binding OnlyRated}"/>
 
                 <!-- View Mode Switcher (Unified Minimalist Pill) -->
-                <Border Grid.Column="10" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrushDark}"
+                <Border Grid.Column="10" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrushDark}"
                         BorderThickness="1" CornerRadius="10" Padding="3" Height="34">
                     <StackPanel Orientation="Horizontal">
                         <Button Content="列表" Command="{Binding SetViewModeCommand}" CommandParameter="List"
@@ -304,7 +304,7 @@
                             <Button.Style>
                                 <Style TargetType="Button">
                                     <Setter Property="Background" Value="Transparent"/>
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="Button">
@@ -313,7 +313,7 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgHoverBrush}"/>
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -321,8 +321,8 @@
                                     </Setter>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsListView}" Value="True">
-                                            <Setter Property="Background" Value="#213554"/>
-                                            <Setter Property="Foreground" Value="#7FB0FF"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBgBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentSoftFgBrush}"/>
                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -334,7 +334,7 @@
                             <Button.Style>
                                 <Style TargetType="Button">
                                     <Setter Property="Background" Value="Transparent"/>
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="Button">
@@ -343,7 +343,7 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgHoverBrush}"/>
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -351,8 +351,8 @@
                                     </Setter>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsGridView}" Value="True">
-                                            <Setter Property="Background" Value="#213554"/>
-                                            <Setter Property="Foreground" Value="#7FB0FF"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBgBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentSoftFgBrush}"/>
                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -364,7 +364,7 @@
                             <Button.Style>
                                 <Style TargetType="Button">
                                     <Setter Property="Background" Value="Transparent"/>
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="Button">
@@ -373,7 +373,7 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgHoverBrush}"/>
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -381,8 +381,8 @@
                                     </Setter>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsCompactView}" Value="True">
-                                            <Setter Property="Background" Value="#213554"/>
-                                            <Setter Property="Foreground" Value="#7FB0FF"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBgBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentSoftFgBrush}"/>
                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -394,13 +394,13 @@
             </Grid>
 
             <!-- SELECTION MODE ACTION BAR (Hidden unless IsSelectionMode == True) -->
-            <Border Grid.Row="2" Background="#172438" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+            <Border Grid.Row="2" Background="{DynamicResource SelectionBannerBgBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
                     CornerRadius="12" Padding="14,7" Margin="0,0,0,10"
                     Visibility="{Binding IsSelectionMode, Converter={StaticResource BoolToVis}}">
                 <DockPanel LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="选择模式" FontSize="13" FontWeight="Bold" Foreground="#7FB0FF" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding CheckedCount, StringFormat=· 已选 {0} 款}" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" Margin="8,0,12,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="选择模式" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentSoftFgBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CheckedCount, StringFormat=· 已选 {0} 款}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" Margin="8,0,12,0" VerticalAlignment="Center"/>
                         <Button Content="全选" Style="{StaticResource MinimalPillButtonStyle}" Padding="10,4" FontSize="12" Margin="0,0,4,0" Command="{Binding SelectAllDisplayedCommand}"/>
                         <Button Content="取消全选" Style="{StaticResource MinimalPillButtonStyle}" Padding="10,4" FontSize="12" Command="{Binding ClearAllCheckmarksCommand}"/>
                     </StackPanel>
@@ -434,18 +434,18 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Card" Background="{StaticResource BgSecondaryBrush}"
-                                                BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                                        <Border x:Name="Card" Background="{DynamicResource BgSecondaryBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
                                                 CornerRadius="8" Padding="12,10">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Card" Property="Background" Value="{StaticResource BgCardBrush}"/>
+                                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource BgCardBrush}"/>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Card" Property="Background" Value="{StaticResource BgCardBrush}"/>
-                                                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource BgCardBrush}"/>
+                                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -470,9 +470,9 @@
                                           Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
 
                                 <TextBlock Grid.Column="1" Text="{Binding RankDisplay}" FontSize="13.5" FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
 
-                                <Border Grid.Column="2" Background="{StaticResource BgInputBrush}" CornerRadius="8"
+                                <Border Grid.Column="2" Background="{DynamicResource BgInputBrush}" CornerRadius="8"
                                         Width="62" Height="48" VerticalAlignment="Center" HorizontalAlignment="Left">
                                     <Viewbox StretchDirection="DownOnly" Margin="6,3">
                                         <TextBlock Text="{Binding DisplayScore}" FontSize="20" FontWeight="Bold"
@@ -481,7 +481,7 @@
                                     </Viewbox>
                                 </Border>
 
-                                <Border Grid.Column="3" Width="36" Height="48" CornerRadius="4" Background="{StaticResource BgInputBrush}"
+                                <Border Grid.Column="3" Width="36" Height="48" CornerRadius="4" Background="{DynamicResource BgInputBrush}"
                                         Margin="0,0,10,0" ClipToBounds="True"
                                         Visibility="{Binding BestCoverPath, Converter={StaticResource NullToVis}}">
                                     <Image helpers:AsyncImageHelper.SourcePath="{Binding BestCoverPath}"
@@ -491,16 +491,16 @@
 
                                 <StackPanel Grid.Column="4" Margin="2,0,12,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding DisplayTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding EnglishTitle}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                    <TextBlock Text="{Binding EnglishTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                                TextTrimming="CharacterEllipsis" Visibility="{Binding EnglishTitle, Converter={StaticResource NullToVis}}"/>
-                                    <TextBlock Text="{Binding ShortReviewPreview}" FontSize="12" Foreground="#B8C7DD" Margin="0,3,0,0"
+                                    <TextBlock Text="{Binding ShortReviewPreview}" FontSize="12" Foreground="{DynamicResource TextReviewBrush}" Margin="0,3,0,0"
                                                TextTrimming="CharacterEllipsis" Visibility="{Binding ShortReviewPreview, Converter={StaticResource NullToVis}}"/>
                                 </StackPanel>
 
-                                <Border Grid.Column="5" Background="{StaticResource BgInputBrush}" CornerRadius="4" Padding="8,3"
+                                <Border Grid.Column="5" Background="{DynamicResource BgInputBrush}" CornerRadius="4" Padding="8,3"
                                         HorizontalAlignment="Right" VerticalAlignment="Center"
                                         Visibility="{Binding PlayedPlatforms, Converter={StaticResource NullToVis}}">
-                                    <TextBlock Text="{Binding PlayedPlatforms}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding PlayedPlatforms}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
                                 </Border>
                             </Grid>
                         </DataTemplate>
@@ -527,19 +527,19 @@
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Border x:Name="Card" Width="168" Height="274"
-                                                Background="{StaticResource BgSecondaryBrush}"
-                                                BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                                                Background="{DynamicResource BgSecondaryBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
                                                 CornerRadius="10" ClipToBounds="True">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Card" Property="Background" Value="{StaticResource BgCardBrush}"/>
-                                                <Setter TargetName="Card" Property="BorderBrush" Value="#46597A"/>
+                                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource BgCardBrush}"/>
+                                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}"/>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Card" Property="Background" Value="{StaticResource BgCardBrush}"/>
-                                                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource BgCardBrush}"/>
+                                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                                 <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
@@ -557,16 +557,10 @@
                                 </Grid.RowDefinitions>
 
                                 <Grid Grid.Row="0" ClipToBounds="True">
-                                    <Border>
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                <GradientStop Color="#1B2538" Offset="0"/>
-                                                <GradientStop Color="#111824" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
+                                    <Border Background="{DynamicResource BgCardBrush}">
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12">
                                             <TextBlock Text="🎮" FontSize="28" HorizontalAlignment="Center" Opacity="0.45"/>
-                                            <TextBlock Text="{Binding ShortTitle}" FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                                            <TextBlock Text="{Binding ShortTitle}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
                                                        TextAlignment="Center" TextWrapping="Wrap" MaxHeight="44" Margin="0,6,0,0"/>
                                         </StackPanel>
                                     </Border>
@@ -589,7 +583,7 @@
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7"
                                             Background="#CC0F141C" CornerRadius="4" Padding="6,2"
                                             Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVis}}">
-                                        <TextBlock Text="{Binding RankDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding RankDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </Border>
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7"
                                             Background="#DD0F141C" CornerRadius="5" Padding="4"
@@ -598,7 +592,7 @@
                                     </Border>
 
                                     <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="7"
-                                            Background="#E6121822" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                                            Background="#E6121822" BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
                                             CornerRadius="5" Padding="7,2">
                                         <TextBlock Text="{Binding DisplayScore}" FontSize="13" FontWeight="Bold"
                                                    Foreground="{Binding Score, Converter={StaticResource ScoreToBrush}}"/>
@@ -607,14 +601,14 @@
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7"
                                             Background="#CC121822" CornerRadius="4" Padding="6,2"
                                             Visibility="{Binding PlayedPlatforms, Converter={StaticResource NullToVis}}">
-                                        <TextBlock Text="{Binding PlayedPlatforms}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding PlayedPlatforms}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
                                     </Border>
                                 </Grid>
 
                                 <StackPanel Grid.Row="1" Margin="9,7,9,6" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding ShortTitle}" FontSize="13" FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayTitle}"/>
-                                    <TextBlock Text="{Binding YearDisplay}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
+                                    <TextBlock Text="{Binding YearDisplay}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Margin="0,3,0,0" Visibility="{Binding YearDisplay, Converter={StaticResource NullToVis}}"/>
                                 </StackPanel>
                             </Grid>
@@ -638,18 +632,18 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Row" Background="{StaticResource BgSecondaryBrush}"
+                                        <Border x:Name="Row" Background="{DynamicResource BgSecondaryBrush}"
                                                 BorderBrush="Transparent" BorderThickness="1"
                                                 CornerRadius="5" Padding="10,6">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Row" Property="Background" Value="{StaticResource BgCardBrush}"/>
+                                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource BgCardBrush}"/>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Row" Property="Background" Value="{StaticResource BgCardBrush}"/>
-                                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource BgCardBrush}"/>
+                                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -672,15 +666,15 @@
                                 <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,8,0" VerticalAlignment="Center"
                                           Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
 
-                                <TextBlock Grid.Column="1" Text="{Binding RankDisplay}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding RankDisplay}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="2" Text="{Binding DisplayScore}" FontSize="13" FontWeight="Bold"
                                            Foreground="{Binding Score, Converter={StaticResource ScoreToBrush}}" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="3" Text="{Binding DisplayTitle}" FontSize="13" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                <TextBlock Grid.Column="4" Text="{Binding EnglishTitle}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                <TextBlock Grid.Column="4" Text="{Binding EnglishTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <TextBlock Grid.Column="5" Text="{Binding PlayedPlatforms}" FontSize="11.5" FontWeight="SemiBold"
-                                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
                                            HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding PlayedPlatforms}"/>
                             </Grid>
@@ -702,7 +696,7 @@
                               Data="M 6 6 L 16 6 L 16 16 L 6 16 Z M 3 12 L 3 3 L 12 3 M 9 11 L 13 11"/>
                     </Button>
 
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -714,9 +708,9 @@
                     <Button Click="OnOpenSettingsClick" Cursor="Hand" ToolTip="点击配置外部游戏库 API">
                         <Button.Style>
                             <Style TargetType="Button">
-                                <Setter Property="Background" Value="#2D2315"/>
-                                <Setter Property="BorderBrush" Value="#7A5B22"/>
-                                <Setter Property="Foreground" Value="{StaticResource GoldBrush}"/>
+                                <Setter Property="Background" Value="{DynamicResource WarningSoftBgBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource WarningBorderBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource GoldBrush}"/>
                                 <Setter Property="Padding" Value="10,3"/>
                                 <Setter Property="FontSize" Value="11.5"/>
                                 <Setter Property="Template">
@@ -732,9 +726,9 @@
                                 </Setter>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsApiConnected}" Value="True">
-                                        <Setter Property="Background" Value="#142921"/>
-                                        <Setter Property="BorderBrush" Value="#265E46"/>
-                                        <Setter Property="Foreground" Value="#4AD295"/>
+                                        <Setter Property="Background" Value="{DynamicResource SuccessSoftBgBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorderBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource SuccessFgBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -746,8 +740,8 @@
 
         <!-- 3. ANIMATED COLLAPSIBLE RIGHT DETAIL DRAWER -->
         <Border x:Name="DetailDrawerBorder" Grid.Column="2" Width="0" ClipToBounds="True"
-                Background="{StaticResource BgSecondaryBrush}"
-                BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1,0,0,0"
+                Background="{DynamicResource BgSecondaryBrush}"
+                BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1,0,0,0"
                 Visibility="Collapsed">
             <Grid x:Name="DetailDrawerContent" Width="440" Margin="0" Opacity="0" RenderTransformOrigin="0.5,0.5">
                 <Grid.RenderTransform>
@@ -770,7 +764,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Large Cover Poster -->
-                    <Border Grid.Column="0" Width="150" Height="212" CornerRadius="10" Background="{StaticResource BgCardBrush}" ClipToBounds="True">
+                    <Border Grid.Column="0" Width="150" Height="212" CornerRadius="10" Background="{DynamicResource BgCardBrush}" ClipToBounds="True">
                         <Border.Effect>
                             <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="4" Opacity="0.45"/>
                         </Border.Effect>
@@ -778,7 +772,7 @@
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                         Visibility="{Binding EditCoverDisplay, Converter={StaticResource InverseNullToVis}}">
                                 <TextBlock Text="🎮" FontSize="36" HorizontalAlignment="Center" Opacity="0.4"/>
-                                <TextBlock Text="暂无封面" FontSize="12" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                <TextBlock Text="暂无封面" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                             </StackPanel>
                             <Image helpers:AsyncImageHelper.SourcePath="{Binding EditCoverDisplay}"
                                    helpers:AsyncImageHelper.DecodeWidth="320"
@@ -804,7 +798,7 @@
                         <!-- Top: Large Title + English Name -->
                         <StackPanel Grid.Row="0" Margin="0,0,30,0">
                             <TextBlock Text="{Binding EditTitle}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" MaxHeight="62" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding EditEnglishTitle}" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}"
+                            <TextBlock Text="{Binding EditEnglishTitle}" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="0,4,0,0" MaxHeight="38" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding EditEnglishTitle, Converter={StaticResource NullToVis}}"/>
                         </StackPanel>
@@ -816,34 +810,34 @@
 
                         <!-- Bottom: Platform + Publish Year anchored to cover bottom -->
                         <StackPanel Grid.Row="2" VerticalAlignment="Bottom">
-                            <Border Background="{StaticResource BgInputBrush}" CornerRadius="6" Padding="10,4" HorizontalAlignment="Left"
+                            <Border Background="{DynamicResource BgInputBrush}" CornerRadius="6" Padding="10,4" HorizontalAlignment="Left"
                                     Visibility="{Binding EditPlayedPlatforms, Converter={StaticResource NullToVis}}">
-                                <TextBlock Text="{Binding EditPlayedPlatforms}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                                <TextBlock Text="{Binding EditPlayedPlatforms}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
                             </Border>
 
                             <TextBlock Text="{Binding EditPlayedYear, StringFormat=发售年份：{0}}" FontSize="13.5"
-                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="2,6,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,6,0,0"
                                        Visibility="{Binding EditPlayedYear, Converter={StaticResource NullToVis}}"/>
                         </StackPanel>
                     </Grid>
                 </Grid>
 
                 <!-- ORIGIN INFO BAR (Auto-wraps platform & year to row 2 if title + badges don't fit on one line) -->
-                <Border Grid.Row="1" Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12,9" Margin="0,14,0,10">
+                <Border Grid.Row="1" Background="{DynamicResource BgCardBrush}" CornerRadius="8" Padding="12,9" Margin="0,14,0,10">
                     <StackPanel>
-                        <TextBlock Text="最早发售原版" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                        <TextBlock Text="最早发售原版" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
                         <WrapPanel Orientation="Horizontal" Margin="0,3,0,0">
                             <TextBlock Text="{Binding EditOriginalTitle, TargetNullValue=暂无记录}" FontSize="12.5" FontWeight="SemiBold"
                                        TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,2,10,2"/>
                             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,0">
-                                <Border Background="{StaticResource BgInputBrush}" CornerRadius="4" Padding="7,3" Margin="0,0,6,2"
+                                <Border Background="{DynamicResource BgInputBrush}" CornerRadius="4" Padding="7,3" Margin="0,0,6,2"
                                         Visibility="{Binding EditOriginalPlatforms, Converter={StaticResource NullToVis}}">
-                                    <TextBlock Text="{Binding EditOriginalPlatforms}" FontSize="11" Foreground="{StaticResource GoldBrush}"
+                                    <TextBlock Text="{Binding EditOriginalPlatforms}" FontSize="11" Foreground="{DynamicResource GoldBrush}"
                                                FontWeight="SemiBold" TextWrapping="Wrap"/>
                                 </Border>
-                                <Border Background="{StaticResource BgInputBrush}" CornerRadius="4" Padding="7,3" Margin="0,0,0,2"
+                                <Border Background="{DynamicResource BgInputBrush}" CornerRadius="4" Padding="7,3" Margin="0,0,0,2"
                                         Visibility="{Binding EditOriginalYear, Converter={StaticResource NullToVis}}">
-                                    <TextBlock Text="{Binding EditOriginalYear}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding EditOriginalYear}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" FontWeight="SemiBold"/>
                                 </Border>
                             </WrapPanel>
                         </WrapPanel>
@@ -858,9 +852,9 @@
                             <Grid>
                                 <!-- Read-Only Detail View -->
                                 <StackPanel Visibility="{Binding IsEditingDetail, Converter={StaticResource InverseBoolToVis}}">
-                                    <Border Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                    <Border Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
                                         <StackPanel>
-                                            <TextBlock Text="游玩版本正式名称" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                                            <TextBlock Text="游玩版本正式名称" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
                                             <TextBlock Text="{Binding EditPlayedVersionTitle}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                         </StackPanel>
                                     </Border>
@@ -871,24 +865,24 @@
                                             <ColumnDefinition Width="8"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0" Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="12,10">
+                                        <Border Grid.Column="0" Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="12,10">
                                             <StackPanel>
-                                                <TextBlock Text="所属榜单" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                                                <TextBlock Text="所属榜单" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
                                                 <TextBlock Text="{Binding DetailListName}" FontSize="13" FontWeight="SemiBold" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Grid.Column="2" Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="12,10">
+                                        <Border Grid.Column="2" Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="12,10">
                                             <StackPanel>
-                                                <TextBlock Text="数据来源" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                                                <TextBlock Text="数据来源" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
                                                 <TextBlock Text="{Binding EditExternalSource, TargetNullValue=本地录入}" FontSize="13" FontWeight="SemiBold" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>
 
-                                    <Border Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="12,10"
+                                    <Border Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="12,10"
                                             Visibility="{Binding EditNotes, Converter={StaticResource NullToVis}}">
                                         <StackPanel>
-                                            <TextBlock Text="其他备注" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                                            <TextBlock Text="其他备注" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
                                             <TextBlock Text="{Binding EditNotes}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                         </StackPanel>
                                     </Border>
@@ -975,7 +969,7 @@
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                      VerticalContentAlignment="Top" FontSize="13.5" Padding="10"/>
                             <TextBlock Grid.Row="0" Text="写下你对这款游戏的简短评价..."
-                                       Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False"
+                                       Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False"
                                        Margin="12,11,0,0" VerticalAlignment="Top"
                                        Visibility="{Binding EditShortReview, Converter={StaticResource InverseNullToVis}}"/>
                             <Button Grid.Row="1" Content="保存短评" Style="{StaticResource MinimalPrimaryPillStyle}"
@@ -996,7 +990,7 @@
                                      VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                      FontSize="13.5" Padding="10"/>
                             <TextBlock Grid.Row="0" Text="写下深度长评（支持自由排版 / Markdown）..."
-                                       Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False"
+                                       Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False"
                                        Margin="12,11,0,0" VerticalAlignment="Top"
                                        Visibility="{Binding EditLongReview, Converter={StaticResource InverseNullToVis}}"/>
                             <Button Grid.Row="1" Content="保存长评" Style="{StaticResource MinimalPrimaryPillStyle}"

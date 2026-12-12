@@ -808,6 +808,12 @@ public partial class MainViewModel : ObservableObject
         return approvedIssues.Count;
     }
 
+    public void RefreshThemeBindings()
+    {
+        ApplyFilterAndSort(IsDetailOpen ? SelectedGameItem?.Entry.Id : null, openDetail: IsDetailOpen);
+        OnPropertyChanged(nameof(DetailNumericScore));
+    }
+
     public LibraryMetadataMatcher MetadataMatcher => _metadataMatcher;
     public AiGameAuditService AiAuditService => _aiAuditService;
     public MetadataSearchCoordinator SearchCoordinator => _searchCoordinator;

@@ -16,6 +16,8 @@ public partial class SettingsWindow : Window
     private readonly AiGameAuditService? _aiAuditService;
     private readonly Func<Task<int>>? _clearListAction;
     private readonly AppSettings _originalSettings;
+    private bool _isInitializing = true;
+    private bool _saved;
 
     public SettingsWindow(
         JsonSettingsStore store,
@@ -62,10 +64,25 @@ public partial class SettingsWindow : Window
             "Compact" => 2,
             _ => 0
         };
+        ThemeBox.SelectedIndex = string.Equals(_originalSettings.Theme, "Light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         DataPathText.Text = AppPaths.GetDataDirectory();
 
         if (_clearListAction is null)
             ClearListButton.Visibility = Visibility.Collapsed;
+
+        _isInitializing = false;
+        Closed += (_, _) =>
+        {
+            if (!_saved)
+                ThemeManager.ApplyTheme(_originalSettings.Theme);
+        };
+    }
+
+    private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+        var theme = (ThemeBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Dark";
+        ThemeManager.ApplyTheme(theme);
     }
 
     private void OnCategoryChanged(object sender, SelectionChangedEventArgs e)
@@ -139,17 +156,17 @@ public partial class SettingsWindow : Window
 
             if (result.Success)
             {
-                AiTestStatusText.Foreground = new SolidColorBrush(Color.FromRgb(74, 210, 149));
+                AiTestStatusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFgBrush");
                 AiTestStatusText.Text = "✓ " + result.Message;
             }
             else if (result.TimedOut)
             {
-                AiTestStatusText.Foreground = new SolidColorBrush(Color.FromRgb(245, 183, 79));
+                AiTestStatusText.SetResourceReference(TextBlock.ForegroundProperty, "GoldBrush");
                 AiTestStatusText.Text = "⏱ " + result.Message;
             }
             else
             {
-                AiTestStatusText.Foreground = new SolidColorBrush(Color.FromRgb(240, 120, 120));
+                AiTestStatusText.SetResourceReference(TextBlock.ForegroundProperty, "DangerFgBrush");
                 AiTestStatusText.Text = "✕ " + result.Message;
             }
         }
@@ -164,6 +181,7 @@ public partial class SettingsWindow : Window
         var preferred = (ProviderBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Auto";
         var viewMode = (DefaultViewModeBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? _originalSettings.ViewMode;
         var thinkingEffort = (AiThinkingEffortBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Low";
+        var theme = (ThemeBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Dark";
 
         _store.Save(new AppSettings
         {
@@ -176,8 +194,11 @@ public partial class SettingsWindow : Window
             IgdbClientId = ClientIdBox.Text.Trim(),
             IgdbClientSecret = ClientSecretBox.Text.Trim(),
             PreferredProvider = preferred,
-            ViewMode = viewMode
+            ViewMode = viewMode,
+            Theme = theme
         });
+        ThemeManager.ApplyTheme(theme);
+        _saved = true;
         DialogResult = true;
         Close();
     }

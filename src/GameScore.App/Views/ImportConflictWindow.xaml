@@ -1,13 +1,13 @@
-<Window x:Class="GameScore.App.Views.ImportConflictWindow"
+﻿<Window x:Class="GameScore.App.Views.ImportConflictWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:GameScore.App.Views"
         Title="检测到重复游戏"
         Width="700" Height="476" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgPrimaryBrush}">
+        Background="{DynamicResource BgPrimaryBrush}">
 
-    <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+    <Border BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -28,11 +28,11 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Text="发现相同游戏，请选择处理方式" FontSize="17" FontWeight="Bold"/>
-                <Border DockPanel.Dock="Right" Background="{StaticResource BgCardBrush}" CornerRadius="10" Padding="10,3" VerticalAlignment="Center">
-                    <TextBlock x:Name="ProgressBadge" FontSize="12" Foreground="{StaticResource GoldBrush}" FontWeight="SemiBold"/>
+                <Border DockPanel.Dock="Right" Background="{DynamicResource BgCardBrush}" CornerRadius="10" Padding="10,3" VerticalAlignment="Center">
+                    <TextBlock x:Name="ProgressBadge" FontSize="12" Foreground="{DynamicResource GoldBrush}" FontWeight="SemiBold"/>
                 </Border>
             </DockPanel>
-            <TextBlock x:Name="SubTitleText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+            <TextBlock x:Name="SubTitleText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
         </StackPanel>
 
         <!-- Side-by-side comparison -->
@@ -44,35 +44,35 @@
             </Grid.ColumnDefinitions>
 
             <!-- Existing -->
-            <Border Grid.Column="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrushDark}"
+            <Border Grid.Column="0" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrushDark}"
                     BorderThickness="1" CornerRadius="8" Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="库中已有记录" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,10"/>
+                        <TextBlock Text="库中已有记录" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,10"/>
                         <TextBlock x:Name="ExistingTitleText" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="ExistingEnglishText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                        <TextBlock x:Name="ExistingEnglishText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
 
                         <TextBlock x:Name="ExistingScoreText" FontSize="12.5" Margin="0,2"/>
                         <TextBlock x:Name="ExistingPlatformText" FontSize="12.5" Margin="0,2"/>
-                        <TextBlock x:Name="ExistingOriginText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2"/>
-                        <TextBlock x:Name="ExistingReviewText" FontSize="12" Foreground="#B8C7DD" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="ExistingOriginText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2"/>
+                        <TextBlock x:Name="ExistingReviewText" FontSize="12" Foreground="{DynamicResource TextReviewBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
 
             <!-- Imported -->
-            <Border Grid.Column="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource AccentBrush}"
+            <Border Grid.Column="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource AccentBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="本次导入记录" FontSize="13" FontWeight="Bold" Foreground="{StaticResource GoldBrush}" Margin="0,0,0,10"/>
+                        <TextBlock Text="本次导入记录" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource GoldBrush}" Margin="0,0,0,10"/>
                         <TextBlock x:Name="ImportedTitleText" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="ImportedEnglishText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                        <TextBlock x:Name="ImportedEnglishText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
 
                         <TextBlock x:Name="ImportedScoreText" FontSize="12.5" Margin="0,2"/>
                         <TextBlock x:Name="ImportedPlatformText" FontSize="12.5" Margin="0,2"/>
-                        <TextBlock x:Name="ImportedOriginText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2"/>
-                        <TextBlock x:Name="ImportedReviewText" FontSize="12" Foreground="#B8C7DD" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="ImportedOriginText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2"/>
+                        <TextBlock x:Name="ImportedReviewText" FontSize="12" Foreground="{DynamicResource TextReviewBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

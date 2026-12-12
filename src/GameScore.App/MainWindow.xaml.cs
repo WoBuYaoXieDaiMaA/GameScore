@@ -256,6 +256,8 @@ public partial class MainWindow : Window
             var updated = _vm.SettingsStore.Load();
             if (updated.ViewMode is "List" or "Grid" or "Compact")
                 _vm.ViewMode = updated.ViewMode;
+            ThemeManager.ApplyTheme(updated.Theme);
+            _vm.RefreshThemeBindings();
         }
         _vm.RefreshApiStatus();
     }

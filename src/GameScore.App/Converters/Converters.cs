@@ -39,22 +39,29 @@ public class BoolToVisibilityConverter : IValueConverter
 
 public class ScoreToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Gold = new(Color.FromRgb(245, 183, 79));
-    private static readonly SolidColorBrush Green = new(Color.FromRgb(74, 210, 149));
-    private static readonly SolidColorBrush Blue = new(Color.FromRgb(96, 165, 250));
-    private static readonly SolidColorBrush Orange = new(Color.FromRgb(240, 128, 100));
-    private static readonly SolidColorBrush Muted = new(Color.FromRgb(120, 136, 160));
+    private static readonly SolidColorBrush DarkGold = new(Color.FromRgb(245, 183, 79));
+    private static readonly SolidColorBrush DarkGreen = new(Color.FromRgb(74, 210, 149));
+    private static readonly SolidColorBrush DarkBlue = new(Color.FromRgb(96, 165, 250));
+    private static readonly SolidColorBrush DarkOrange = new(Color.FromRgb(240, 128, 100));
+    private static readonly SolidColorBrush DarkMuted = new(Color.FromRgb(120, 136, 160));
+
+    private static readonly SolidColorBrush LightGold = new(Color.FromRgb(217, 119, 6));
+    private static readonly SolidColorBrush LightGreen = new(Color.FromRgb(5, 150, 105));
+    private static readonly SolidColorBrush LightBlue = new(Color.FromRgb(37, 99, 235));
+    private static readonly SolidColorBrush LightOrange = new(Color.FromRgb(234, 88, 12));
+    private static readonly SolidColorBrush LightMuted = new(Color.FromRgb(100, 116, 139));
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
+        bool light = Helpers.ThemeManager.IsLightTheme;
         if (value is double score)
         {
-            if (score >= 90) return Gold;
-            if (score >= 80) return Green;
-            if (score >= 70) return Blue;
-            return Orange;
+            if (score >= 90) return light ? LightGold : DarkGold;
+            if (score >= 80) return light ? LightGreen : DarkGreen;
+            if (score >= 70) return light ? LightBlue : DarkBlue;
+            return light ? LightOrange : DarkOrange;
         }
-        return Muted;
+        return light ? LightMuted : DarkMuted;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

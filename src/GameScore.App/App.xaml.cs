@@ -25,6 +25,10 @@ public partial class App : Application
         ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
 
+        // Apply saved theme (Dark / Light) before creating MainWindow
+        var settingsStore = _serviceProvider.GetRequiredService<JsonSettingsStore>();
+        Helpers.ThemeManager.ApplyTheme(settingsStore.Load().Theme);
+
         var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
         var mainWindow = new MainWindow(mainVm);
         MainWindow = mainWindow;

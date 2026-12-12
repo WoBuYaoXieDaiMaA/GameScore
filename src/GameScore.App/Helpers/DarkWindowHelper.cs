@@ -28,19 +28,7 @@ public static class DarkWindowHelper
 
         window.SourceInitialized += (_, _) =>
         {
-            try
-            {
-                var hwnd = new WindowInteropHelper(window).Handle;
-                if (hwnd == IntPtr.Zero) return;
-                int dark = 1;
-                DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
-                int round = DwmwcpRound;
-                DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref round, sizeof(int));
-            }
-            catch
-            {
-                // Safe fallback on older Windows versions
-            }
+            UpdateDwmTheme(window);
         };
 
         if (resizable)
@@ -51,6 +39,23 @@ public static class DarkWindowHelper
                     ? new Thickness(7)
                     : new Thickness(0);
             };
+        }
+    }
+
+    public static void UpdateDwmTheme(Window window)
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            int dark = ThemeManager.IsLightTheme ? 0 : 1;
+            DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
+            int round = DwmwcpRound;
+            DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref round, sizeof(int));
+        }
+        catch
+        {
+            // Safe fallback on older Windows versions
         }
     }
 }

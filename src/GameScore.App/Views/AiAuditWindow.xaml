@@ -1,4 +1,4 @@
-<Window x:Class="GameScore.App.Views.AiAuditWindow"
+﻿<Window x:Class="GameScore.App.Views.AiAuditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:GameScore.App.Views"
@@ -6,7 +6,7 @@
         Title="AI 审查"
         Width="780" Height="600" MinWidth="640" MinHeight="500"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgPrimaryBrush}">
+        Background="{DynamicResource BgPrimaryBrush}">
 
     <Window.Resources>
         <Style x:Key="AuditSquareTileStyle" TargetType="ToggleButton">
@@ -18,8 +18,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
                         <Border x:Name="TileBorder"
-                                Background="{StaticResource BgSecondaryBrush}"
-                                BorderBrush="{StaticResource BorderBrushDark}"
+                                Background="{DynamicResource BgSecondaryBrush}"
+                                BorderBrush="{DynamicResource BorderBrushDark}"
                                 BorderThickness="1.5"
                                 CornerRadius="18"
                                 Padding="18">
@@ -29,7 +29,7 @@
                                         Width="22" Height="22" CornerRadius="11"
                                         HorizontalAlignment="Right" VerticalAlignment="Top"
                                         Background="Transparent"
-                                        BorderBrush="#33415C" BorderThickness="1.5">
+                                        BorderBrush="{DynamicResource TileBadgeBorderBrush}" BorderThickness="1.5">
                                     <Path x:Name="CheckMark"
                                           Data="M2,7 L5.5,10.5 L12,3.5"
                                           Stroke="White" StrokeThickness="2.2"
@@ -45,8 +45,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TileBorder" Property="Background" Value="#1B2333"/>
-                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="#3B4D70"/>
+                                <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource TileHoverBgBrush}"/>
+                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}"/>
                                 <Setter TargetName="TileBorder" Property="Effect">
                                     <Setter.Value>
                                         <DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="4" Opacity="0.5"/>
@@ -54,16 +54,16 @@
                                 </Setter>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="TileBorder" Property="Background" Value="#18243A"/>
-                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource TileCheckedBgBrush}"/>
+                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                 <Setter TargetName="TileBorder" Property="BorderThickness" Value="2"/>
                                 <Setter TargetName="TileBorder" Property="Effect">
                                     <Setter.Value>
                                         <DropShadowEffect Color="#4F8CFF" BlurRadius="20" ShadowDepth="0" Opacity="0.26"/>
                                     </Setter.Value>
                                 </Setter>
-                                <Setter TargetName="CheckBadge" Property="Background" Value="{StaticResource AccentBrush}"/>
-                                <Setter TargetName="CheckBadge" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="CheckBadge" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="CheckBadge" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -76,7 +76,7 @@
         </Style>
 
         <Style x:Key="ThinkingEffortPillStyle" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Padding" Value="12,5"/>
@@ -91,12 +91,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgHoverBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#213554"/>
-                                <Setter Property="Foreground" Value="#7FB0FF"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBgBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentSoftFgBrush}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -106,7 +106,7 @@
         </Style>
     </Window.Resources>
 
-    <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+    <Border BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -121,7 +121,7 @@
                     <TextBlock x:Name="SetupCountText"
                                Text="待审查 0 款游戏 · 点击方格选择审查项目"
                                FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                HorizontalAlignment="Center" Margin="0,0,0,22"/>
 
                     <!-- Square Tiles Grid -->
@@ -139,25 +139,25 @@
                                 </Grid.RowDefinitions>
 
                                 <Border Grid.Row="0" Width="50" Height="50" CornerRadius="14"
-                                        Background="#1E3050" HorizontalAlignment="Center" Margin="0,10,0,14">
+                                        Background="{DynamicResource AccentSoftBgBrush}" HorizontalAlignment="Center" Margin="0,10,0,14">
                                     <Path Data="M12,2 L14.4,8.6 L21,11 L14.4,13.4 L12,20 L9.6,13.4 L3,11 L9.6,8.6 Z"
-                                          Fill="#6BA1FF" Width="22" Height="22" Stretch="Uniform"
+                                          Fill="{DynamicResource AccentSoftFgBrush}" Width="22" Height="22" Stretch="Uniform"
                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
 
                                 <StackPanel Grid.Row="1" VerticalAlignment="Top" HorizontalAlignment="Center">
                                     <TextBlock Text="信息审查" FontSize="16" FontWeight="Bold"
-                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                HorizontalAlignment="Center"/>
                                     <TextBlock Text="校对中英文名、游玩版本&#x0a;发售年份与首发原版"
                                                FontSize="12" LineHeight="18" TextAlignment="Center"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                HorizontalAlignment="Center" Margin="0,7,0,0"/>
                                 </StackPanel>
 
-                                <Border Grid.Row="2" Background="#143227" BorderBrush="#215441" BorderThickness="1"
+                                <Border Grid.Row="2" Background="{DynamicResource SuccessSoftBgBrush}" BorderBrush="{DynamicResource SuccessBorderBrush}" BorderThickness="1"
                                         CornerRadius="9" Padding="10,3" HorizontalAlignment="Center">
-                                    <TextBlock Text="省 Token · 推荐" FontSize="11" FontWeight="SemiBold" Foreground="#4AD295"/>
+                                    <TextBlock Text="省 Token · 推荐" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SuccessFgBrush}"/>
                                 </Border>
                             </Grid>
                         </ToggleButton>
@@ -175,26 +175,26 @@
                                 </Grid.RowDefinitions>
 
                                 <Border Grid.Row="0" Width="50" Height="50" CornerRadius="14"
-                                        Background="#342917" HorizontalAlignment="Center" Margin="0,10,0,14">
+                                        Background="{DynamicResource WarningSoftBgBrush}" HorizontalAlignment="Center" Margin="0,10,0,14">
                                     <Path Data="M4,5 C4,4.45 4.45,4 5,4 L19,4 C19.55,4 20,4.45 20,5 L20,19 C20,19.55 19.55,20 19,20 L5,20 C4.45,20 4,19.55 4,19 Z M6,16.5 L10,12 L13,15 L15.5,12.5 L18,16.5 Z M9.5,9 A1.5,1.5 0 1,1 9.5,8.99 Z"
-                                          Stroke="#F5B74F" StrokeThickness="1.6" Fill="Transparent"
+                                          Stroke="{DynamicResource GoldBrush}" StrokeThickness="1.6" Fill="Transparent"
                                           Width="22" Height="22" Stretch="Uniform"
                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
 
                                 <StackPanel Grid.Row="1" VerticalAlignment="Top" HorizontalAlignment="Center">
                                     <TextBlock Text="封面审查" FontSize="16" FontWeight="Bold"
-                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                HorizontalAlignment="Center"/>
                                     <TextBlock Text="识图核对平台盒条与版本&#x0a;PC 版优先匹配竖版海报"
                                                FontSize="12" LineHeight="18" TextAlignment="Center"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                HorizontalAlignment="Center" Margin="0,7,0,0"/>
                                 </StackPanel>
 
-                                <Border Grid.Row="2" Background="#332614" BorderBrush="#614921" BorderThickness="1"
+                                <Border Grid.Row="2" Background="{DynamicResource WarningSoftBgBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1"
                                         CornerRadius="9" Padding="10,3" HorizontalAlignment="Center">
-                                    <TextBlock Text="视觉模型 · 耗较多 Token" FontSize="11" FontWeight="SemiBold" Foreground="#F5B74F"/>
+                                    <TextBlock Text="视觉模型 · 耗较多 Token" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource GoldBrush}"/>
                                 </Border>
                             </Grid>
                         </ToggleButton>
@@ -202,9 +202,9 @@
 
                     <!-- Thinking Effort Segmented Selector -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,18,0,0">
-                        <TextBlock Text="思考强度" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                        <TextBlock Text="思考强度" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                    VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <Border Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrushDark}"
+                        <Border Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrushDark}"
                                 BorderThickness="1" CornerRadius="10" Padding="3">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="EffortDisabledRadio" Content="关闭" Tag="Disabled" GroupName="ThinkingEffortGroup"
@@ -231,7 +231,7 @@
                     </StackPanel>
 
                     <TextBlock Text="提示：封面审查需使用支持视觉识图的模型（如 gemini-2.5-flash / gpt-4o-mini / qwen-vl-plus）"
-                               FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                               FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
                                HorizontalAlignment="Center" TextAlignment="Center" Margin="0,14,0,0"/>
                 </StackPanel>
             </Grid>
@@ -245,8 +245,8 @@
                 </Grid.RowDefinitions>
 
                 <!-- Sleek Live Progress Header -->
-                <Border Grid.Row="0" Background="{StaticResource BgSecondaryBrush}"
-                        BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
                         CornerRadius="12" Padding="16,11" Margin="0,0,0,12">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -258,7 +258,7 @@
                             <TextBlock x:Name="HeaderStatusText" Text="正在审查..." FontSize="13.5" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="HeaderSubText" Text="每批完成后将实时显示结果，中途断开也会保留已完成条目"
-                                       FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                         </StackPanel>
 
@@ -274,7 +274,7 @@
                 <!-- Issues List -->
                 <Grid Grid.Row="1">
                     <StackPanel x:Name="EmptyStatePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
-                        <TextBlock x:Name="EmptyStateIcon" Text="✓" FontSize="38" FontWeight="Bold" Foreground="#4AD295" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="EmptyStateIcon" Text="✓" FontSize="38" FontWeight="Bold" Foreground="{DynamicResource SuccessFgBrush}" HorizontalAlignment="Center"/>
                         <TextBlock x:Name="EmptyStateText" Text="未发现异常，所有游戏信息均准确一致！" FontSize="14.5" FontWeight="SemiBold"
                                    TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
                                    HorizontalAlignment="Center" Margin="0,10,0,0"/>
@@ -290,8 +290,8 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
-                                            <Border Background="{StaticResource BgSecondaryBrush}"
-                                                    BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                                            <Border Background="{DynamicResource BgSecondaryBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
                                                     CornerRadius="12" Padding="14,12">
                                                 <ContentPresenter/>
                                             </Border>
@@ -319,17 +319,17 @@
                                             </Grid.ColumnDefinitions>
 
                                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                                                <Border Background="#213554" CornerRadius="5" Padding="6,2" Margin="0,0,8,0"
+                                                <Border Background="{DynamicResource AccentSoftBgBrush}" CornerRadius="5" Padding="6,2" Margin="0,0,8,0"
                                                         Visibility="{Binding Issue.IsCoverIssue, Converter={StaticResource BoolToVis}}">
-                                                    <TextBlock Text="封面" FontSize="11" FontWeight="SemiBold" Foreground="#7FB0FF"/>
+                                                    <TextBlock Text="封面" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftFgBrush}"/>
                                                 </Border>
                                                 <TextBlock Text="{Binding DisplayGameTitle}" FontSize="14" FontWeight="Bold"
                                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                             </StackPanel>
 
-                                            <Border Grid.Column="1" Background="#302514" BorderBrush="#6B5324" BorderThickness="1"
+                                            <Border Grid.Column="1" Background="{DynamicResource WarningSoftBgBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1"
                                                     CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Issue.Reason}" FontSize="11.5" Foreground="{StaticResource GoldBrush}"/>
+                                                <TextBlock Text="{Binding Issue.Reason}" FontSize="11.5" Foreground="{DynamicResource GoldBrush}"/>
                                             </Border>
                                         </Grid>
 
@@ -337,27 +337,27 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,2,0,8"
                                                     Visibility="{Binding Issue.IsCoverIssue, Converter={StaticResource BoolToVis}}">
                                             <StackPanel Margin="0,0,10,0">
-                                                <TextBlock Text="当前封面" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3"/>
-                                                <Border Width="54" Height="76" CornerRadius="5" Background="{StaticResource BgInputBrush}" ClipToBounds="True">
+                                                <TextBlock Text="当前封面" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3"/>
+                                                <Border Width="54" Height="76" CornerRadius="5" Background="{DynamicResource BgInputBrush}" ClipToBounds="True">
                                                     <Image helpers:AsyncImageHelper.SourcePath="{Binding Issue.CurrentCoverPath}"
                                                            helpers:AsyncImageHelper.DecodeWidth="120" Stretch="UniformToFill"/>
                                                 </Border>
                                             </StackPanel>
-                                            <TextBlock Text="→" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,12,10,0"
+                                            <TextBlock Text="→" FontSize="18" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,12,10,0"
                                                        Visibility="{Binding Issue.SuggestedCoverUrl, Converter={StaticResource NullToVis}}"/>
                                             <StackPanel Visibility="{Binding Issue.SuggestedCoverUrl, Converter={StaticResource NullToVis}}">
-                                                <TextBlock Text="推荐替换封面" FontSize="10.5" Foreground="#4AD295" Margin="0,0,0,3"/>
-                                                <Border Width="54" Height="76" CornerRadius="5" Background="{StaticResource BgInputBrush}" ClipToBounds="True"
-                                                        BorderBrush="#265E46" BorderThickness="1">
+                                                <TextBlock Text="推荐替换封面" FontSize="10.5" Foreground="{DynamicResource SuccessFgBrush}" Margin="0,0,0,3"/>
+                                                <Border Width="54" Height="76" CornerRadius="5" Background="{DynamicResource BgInputBrush}" ClipToBounds="True"
+                                                        BorderBrush="{DynamicResource SuccessBorderBrush}" BorderThickness="1">
                                                     <Image helpers:AsyncImageHelper.SourcePath="{Binding Issue.SuggestedCoverUrl}"
                                                            helpers:AsyncImageHelper.DecodeWidth="120" Stretch="UniformToFill"/>
                                                 </Border>
                                             </StackPanel>
                                         </StackPanel>
 
-                                        <Border Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="10,8">
+                                        <Border Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="10,8">
                                             <TextBlock Text="{Binding Issue.DiffSummary}" FontSize="12.5" LineHeight="20"
-                                                       Foreground="#CFE0FA" TextWrapping="Wrap"/>
+                                                       Foreground="{DynamicResource TextReviewBrush}" TextWrapping="Wrap"/>
                                         </Border>
                                     </StackPanel>
                                 </Grid>

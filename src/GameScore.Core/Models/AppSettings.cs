@@ -7,6 +7,7 @@ public class AppSettings
     public string IgdbClientSecret { get; set; } = string.Empty;
     public string PreferredProvider { get; set; } = "Auto";
     public string ViewMode { get; set; } = "List";
+    public string Theme { get; set; } = "Dark";
 
     // OpenAI-compatible AI Audit & Matching API
     public string AiApiBaseUrl { get; set; } = "https://api.deepseek.com/v1";

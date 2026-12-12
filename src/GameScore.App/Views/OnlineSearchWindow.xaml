@@ -1,4 +1,4 @@
-<Window x:Class="GameScore.App.Views.OnlineSearchWindow"
+﻿<Window x:Class="GameScore.App.Views.OnlineSearchWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:GameScore.App.Views"
@@ -6,9 +6,9 @@
         Title="搜索全网已发售游戏"
         Width="980" Height="640" MinWidth="780" MinHeight="520"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgPrimaryBrush}">
+        Background="{DynamicResource BgPrimaryBrush}">
 
-    <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+    <Border BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -36,7 +36,7 @@
 
             <TextBox x:Name="SearchBox" Grid.Column="0" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnSearchKeyDown"/>
             <TextBlock Grid.Column="0" Text="输入游戏名（如：Dark Souls / 艾尔登法环 / The Last of Us）..."
-                       Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0"
+                       Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0"
                        Visibility="{Binding Query, Converter={StaticResource InverseNullToVis}}"/>
 
             <ComboBox Grid.Column="2" ItemsSource="{Binding ProviderChoices}" SelectedItem="{Binding SelectedProviderChoice}"/>
@@ -44,7 +44,7 @@
         </Grid>
 
         <!-- Status -->
-        <TextBlock Grid.Row="1" Text="{Binding StatusText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,10"/>
+        <TextBlock Grid.Row="1" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,0,0,10"/>
 
         <!-- Split: Results + Preview & Add -->
         <Grid Grid.Row="2">
@@ -66,18 +66,18 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Bd" Background="{StaticResource BgSecondaryBrush}"
-                                            BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                                    <Border x:Name="Bd" Background="{DynamicResource BgSecondaryBrush}"
+                                            BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
                                             CornerRadius="8" Padding="10">
                                         <ContentPresenter/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgCardBrush}"/>
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgCardBrush}"/>
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgCardBrush}"/>
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgCardBrush}"/>
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -93,7 +93,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" Width="48" Height="64" CornerRadius="4" Background="{StaticResource BgInputBrush}" ClipToBounds="True">
+                            <Border Grid.Column="0" Width="48" Height="64" CornerRadius="4" Background="{DynamicResource BgInputBrush}" ClipToBounds="True">
                                 <Image helpers:AsyncImageHelper.SourcePath="{Binding CoverUrl}"
                                        helpers:AsyncImageHelper.DecodeWidth="120"
                                        Stretch="UniformToFill"/>
@@ -102,18 +102,18 @@
                             <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding ReleaseYear, StringFormat=（{0}）}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                                    <TextBlock Text="{Binding ReleaseYear, StringFormat=（{0}）}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Visibility="{Binding ReleaseYear, Converter={StaticResource NullToVis}}"/>
                                 </StackPanel>
-                                <TextBlock Text="{Binding EnglishTitle}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding EnglishTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                    <Border Background="{StaticResource BgInputBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,6,0"
+                                    <Border Background="{DynamicResource BgInputBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,6,0"
                                             Visibility="{Binding PlatformsDisplay, Converter={StaticResource NullToVis}}">
-                                        <TextBlock Text="{Binding PlatformsDisplay}" FontSize="11" Foreground="{StaticResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding PlatformsDisplay}" FontSize="11" Foreground="{DynamicResource AccentBrush}"/>
                                     </Border>
-                                    <Border Background="#2B2418" BorderBrush="#6B5324" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                                    <Border Background="{DynamicResource WarningSoftBgBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
                                             Visibility="{Binding OriginBadge, Converter={StaticResource NullToVis}}">
-                                        <TextBlock Text="{Binding OriginBadge}" FontSize="11" Foreground="{StaticResource GoldBrush}"/>
+                                        <TextBlock Text="{Binding OriginBadge}" FontSize="11" Foreground="{DynamicResource GoldBrush}"/>
                                     </Border>
                                 </StackPanel>
                             </StackPanel>
@@ -123,7 +123,7 @@
             </ListBox>
 
             <!-- Right Preview / Add Form -->
-            <Border Grid.Column="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrushDark}"
+            <Border Grid.Column="2" Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrushDark}"
                     BorderThickness="1" CornerRadius="8" Padding="14">
                 <Grid>
                     <DockPanel Visibility="{Binding SelectedResult, Converter={StaticResource InverseNullToVis}}">
@@ -131,8 +131,8 @@
                                 Margin="0,10,0,0" Padding="14,8" Click="OnPickLocalCoverClick"
                                 Visibility="{Binding IsMatchCoverMode, Converter={StaticResource BoolToVis}}"/>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="{Binding EmptySelectionTitle}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding EmptySelectionHint}" FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                            <TextBlock Text="{Binding EmptySelectionTitle}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding EmptySelectionHint}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
                                        TextWrapping="Wrap" TextAlignment="Center" Margin="8,6,8,0" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </DockPanel>
@@ -149,28 +149,28 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
                                 <TextBlock Text="{Binding SelectedResult.Title}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding SelectedResult.EnglishTitle}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                <TextBlock Text="{Binding SelectedResult.EnglishTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10"/>
 
                                 <!-- Large Cover Preview (Match Cover Mode) -->
                                 <StackPanel HorizontalAlignment="Center" Margin="0,4,0,8"
                                             Visibility="{Binding IsMatchCoverMode, Converter={StaticResource BoolToVis}}">
-                                    <Border Width="172" Height="244" CornerRadius="10" Background="{StaticResource BgCardBrush}"
-                                            BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" ClipToBounds="True">
+                                    <Border Width="172" Height="244" CornerRadius="10" Background="{DynamicResource BgCardBrush}"
+                                            BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1" ClipToBounds="True">
                                         <Image helpers:AsyncImageHelper.SourcePath="{Binding SelectedCoverPreviewUrl}"
                                                helpers:AsyncImageHelper.DecodeWidth="360"
                                                Stretch="UniformToFill"/>
                                     </Border>
                                     <TextBlock Text="仅替换封面，不修改其他游戏信息" FontSize="11.5"
-                                               Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                                               Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
                                 </StackPanel>
 
-                                <Border Background="{StaticResource BgCardBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,8"
+                                <Border Background="{DynamicResource BgCardBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,8"
                                         Visibility="{Binding ShowMetadataPreview, Converter={StaticResource BoolToVis}}">
                                     <StackPanel>
-                                        <TextBlock Text="自动匹配的发售信息" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource GoldBrush}"/>
+                                        <TextBlock Text="自动匹配的发售信息" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GoldBrush}"/>
                                         <TextBlock Text="{Binding SelectedResult.ReleaseYear, StringFormat=当前版本年份：{0}}" FontSize="12" Margin="0,4,0,0"/>
                                         <TextBlock Text="{Binding SelectedResult.OriginalTitle, StringFormat=原版名称：{0}}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{Binding SelectedResult.OriginBadge, StringFormat=最早发售：{0}}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource GoldBrush}"/>
+                                        <TextBlock Text="{Binding SelectedResult.OriginBadge, StringFormat=最早发售：{0}}" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource GoldBrush}"/>
                                     </StackPanel>
                                 </Border>
 
