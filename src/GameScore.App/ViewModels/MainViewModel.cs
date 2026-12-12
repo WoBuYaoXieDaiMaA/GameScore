@@ -22,13 +22,27 @@ public partial class MainViewModel : ObservableObject
     private readonly CoverCacheService _coverCache;
     private readonly JsonSettingsStore _settingsStore;
 
+    private List<GameEntry> _allLibraryCache = new();
     private List<GameEntry> _allLoadedGames = new();
     private CancellationTokenSource? _batchMatchCts;
+    private bool _suppressSidebarChange;
+    private bool _suppressFilterRefresh;
+
+    public event Action<string, bool>? ListTransitionRequested;
 
     public ObservableCollection<SidebarListItem> SidebarLists { get; } = new();
     public ObservableCollection<GameList> RawLists { get; } = new();
-    public ObservableCollection<GameItemViewModel> DisplayedGames { get; } = new();
     public ObservableCollection<string> PlatformFilters { get; } = new() { "全部平台" };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ListViewGames))]
+    [NotifyPropertyChangedFor(nameof(GridViewGames))]
+    [NotifyPropertyChangedFor(nameof(CompactViewGames))]
+    private IReadOnlyList<GameItemViewModel> _displayedGames = Array.Empty<GameItemViewModel>();
+
+    public IReadOnlyList<GameItemViewModel> ListViewGames => IsListView ? DisplayedGames : Array.Empty<GameItemViewModel>();
+    public IReadOnlyList<GameItemViewModel> GridViewGames => IsGridView ? DisplayedGames : Array.Empty<GameItemViewModel>();
+    public IReadOnlyList<GameItemViewModel> CompactViewGames => IsCompactView ? DisplayedGames : Array.Empty<GameItemViewModel>();
 
     public IReadOnlyList<SortModeOption> SortOptions { get; } = new[]
     {
@@ -63,6 +77,9 @@ public partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsListView))]
     [NotifyPropertyChangedFor(nameof(IsGridView))]
     [NotifyPropertyChangedFor(nameof(IsCompactView))]
+    [NotifyPropertyChangedFor(nameof(ListViewGames))]
+    [NotifyPropertyChangedFor(nameof(GridViewGames))]
+    [NotifyPropertyChangedFor(nameof(CompactViewGames))]
     private string _viewMode = "List";
 
     public bool IsListView => string.Equals(ViewMode, "List", StringComparison.OrdinalIgnoreCase);
@@ -145,10 +162,13 @@ public partial class MainViewModel : ObservableObject
     private void SetViewMode(string mode)
     {
         if (mode is not ("List" or "Grid" or "Compact")) return;
+        bool changed = !string.Equals(ViewMode, mode, StringComparison.OrdinalIgnoreCase);
         ViewMode = mode;
         var settings = _settingsStore.Load();
         settings.ViewMode = mode;
         _settingsStore.Save(settings);
+        if (changed)
+            ListTransitionRequested?.Invoke(mode, true);
     }
 
     [RelayCommand]
@@ -218,55 +238,80 @@ public partial class MainViewModel : ObservableObject
         var previousListId = SelectedSidebarList?.ListId;
         var lists = await _repository.GetListsAsync();
         var allGames = await _repository.GetGamesByListAsync(null);
+        _allLibraryCache = allGames;
 
         RawLists.Clear();
         foreach (var l in lists) RawLists.Add(l);
 
-        SidebarLists.Clear();
-        SidebarLists.Add(new SidebarListItem
+        _suppressSidebarChange = true;
+        try
         {
-            ListId = null,
-            Name = "全部游戏",
-            Description = "跨榜单查看所有收录的游戏",
-            GameCount = allGames.Count
-        });
-
-        bool hasPinned = lists.Any(l => l.IsPinned);
-        bool hasUnpinned = lists.Any(l => !l.IsPinned);
-        int lastPinnedId = hasPinned && hasUnpinned ? lists.Last(l => l.IsPinned).Id : -1;
-
-        foreach (var l in lists)
-        {
+            SidebarLists.Clear();
             SidebarLists.Add(new SidebarListItem
             {
-                ListId = l.Id,
-                Name = l.Name,
-                Description = l.Description,
-                IsPinned = l.IsPinned,
-                ShowBottomDivider = l.Id == lastPinnedId,
-                GameCount = allGames.Count(g => g.ListId == l.Id)
+                ListId = null,
+                Name = "全部游戏",
+                Description = "跨榜单查看所有收录的游戏",
+                GameCount = allGames.Count
             });
+
+            bool hasPinned = lists.Any(l => l.IsPinned);
+            bool hasUnpinned = lists.Any(l => !l.IsPinned);
+            int lastPinnedId = hasPinned && hasUnpinned ? lists.Last(l => l.IsPinned).Id : -1;
+
+            foreach (var l in lists)
+            {
+                SidebarLists.Add(new SidebarListItem
+                {
+                    ListId = l.Id,
+                    Name = l.Name,
+                    Description = l.Description,
+                    IsPinned = l.IsPinned,
+                    ShowBottomDivider = l.Id == lastPinnedId,
+                    GameCount = allGames.Count(g => g.ListId == l.Id)
+                });
+            }
+
+            if (previousListId is not null)
+                SelectedSidebarList = SidebarLists.FirstOrDefault(x => x.ListId == previousListId) ?? SidebarLists.Skip(1).FirstOrDefault() ?? SidebarLists.FirstOrDefault();
+            else if (SelectedSidebarList is null)
+                SelectedSidebarList = SidebarLists.Skip(1).FirstOrDefault() ?? SidebarLists.FirstOrDefault();
+            else
+                SelectedSidebarList = SidebarLists.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressSidebarChange = false;
         }
 
-        if (previousListId is not null)
-            SelectedSidebarList = SidebarLists.FirstOrDefault(x => x.ListId == previousListId) ?? SidebarLists.Skip(1).FirstOrDefault() ?? SidebarLists.FirstOrDefault();
-        else if (SelectedSidebarList is null)
-            SelectedSidebarList = SidebarLists.Skip(1).FirstOrDefault() ?? SidebarLists.FirstOrDefault();
-        else
-            SelectedSidebarList = SidebarLists.FirstOrDefault();
-
-        await LoadGamesForSelectedListAsync(selectGameId, openDetail);
+        LoadGamesForSelectedListFromCache(selectGameId, openDetail, animateTransition: false);
     }
 
     partial void OnSelectedSidebarListChanged(SidebarListItem? value)
     {
-        _ = LoadGamesForSelectedListAsync();
+        if (_suppressSidebarChange) return;
+        LoadGamesForSelectedListFromCache(animateTransition: true);
     }
 
-    partial void OnSearchQueryChanged(string value) => ApplyFilterAndSort();
-    partial void OnSelectedPlatformFilterChanged(string value) => ApplyFilterAndSort();
-    partial void OnOnlyRatedChanged(bool value) => ApplyFilterAndSort();
-    partial void OnSelectedSortOptionChanged(SortModeOption value) => ApplyFilterAndSort();
+    partial void OnSearchQueryChanged(string value)
+    {
+        if (!_suppressFilterRefresh) ApplyFilterAndSort();
+    }
+
+    partial void OnSelectedPlatformFilterChanged(string value)
+    {
+        if (!_suppressFilterRefresh) ApplyFilterAndSort();
+    }
+
+    partial void OnOnlyRatedChanged(bool value)
+    {
+        if (!_suppressFilterRefresh) ApplyFilterAndSort();
+    }
+
+    partial void OnSelectedSortOptionChanged(SortModeOption value)
+    {
+        if (!_suppressFilterRefresh) ApplyFilterAndSort();
+    }
 
     partial void OnSelectedGameItemChanged(GameItemViewModel? value)
     {
@@ -319,10 +364,15 @@ public partial class MainViewModel : ObservableObject
         EditExternalId = g.ExternalId;
     }
 
-    private async Task LoadGamesForSelectedListAsync(int? selectGameId = null, bool openDetail = false)
+    private void LoadGamesForSelectedListFromCache(
+        int? selectGameId = null,
+        bool openDetail = false,
+        bool animateTransition = false)
     {
         var listId = SelectedSidebarList?.ListId;
-        _allLoadedGames = await _repository.GetGamesByListAsync(listId);
+        _allLoadedGames = listId.HasValue
+            ? _allLibraryCache.Where(g => g.ListId == listId.Value).ToList()
+            : _allLibraryCache.ToList();
 
         var currentPf = SelectedPlatformFilter;
         var platforms = _allLoadedGames
@@ -332,12 +382,30 @@ public partial class MainViewModel : ObservableObject
             .OrderBy(p => p)
             .ToList();
 
-        PlatformFilters.Clear();
-        PlatformFilters.Add("全部平台");
-        foreach (var p in platforms) PlatformFilters.Add(p);
+        _suppressFilterRefresh = true;
+        try
+        {
+            var newFilters = new List<string>(platforms.Count + 1) { "全部平台" };
+            newFilters.AddRange(platforms);
 
-        SelectedPlatformFilter = PlatformFilters.Contains(currentPf) ? currentPf : "全部平台";
+            bool filtersChanged = newFilters.Count != PlatformFilters.Count ||
+                                  !newFilters.SequenceEqual(PlatformFilters, StringComparer.OrdinalIgnoreCase);
+            if (filtersChanged)
+            {
+                PlatformFilters.Clear();
+                foreach (var p in newFilters) PlatformFilters.Add(p);
+            }
+
+            SelectedPlatformFilter = newFilters.Contains(currentPf) ? currentPf : "全部平台";
+        }
+        finally
+        {
+            _suppressFilterRefresh = false;
+        }
+
         ApplyFilterAndSort(selectGameId, openDetail);
+        if (animateTransition)
+            ListTransitionRequested?.Invoke(ViewMode, true);
     }
 
     private void ApplyFilterAndSort(int? selectGameId = null, bool openDetail = false)
@@ -350,7 +418,7 @@ public partial class MainViewModel : ObservableObject
             OnlyRated,
             SelectedSortOption.Mode).ToList();
 
-        DisplayedGames.Clear();
+        var nextItems = new List<GameItemViewModel>(sorted.Count);
         int rank = 1;
         foreach (var g in sorted)
         {
@@ -364,8 +432,11 @@ public partial class MainViewModel : ObservableObject
                 if (args.PropertyName == nameof(GameItemViewModel.IsChecked))
                     RecountChecked();
             };
-            DisplayedGames.Add(vm);
+            nextItems.Add(vm);
         }
+
+        // Single atomic replacement instead of N individual CollectionChanged events
+        DisplayedGames = nextItems;
 
         if (targetId.HasValue && (openDetail || IsDetailOpen) && !IsSelectionMode)
         {

@@ -419,7 +419,7 @@
             <!-- Game Views Container (List / Grid / Compact) -->
             <Grid Grid.Row="3">
                 <!-- 1. LIST VIEW -->
-                <ListBox ItemsSource="{Binding DisplayedGames}" SelectedItem="{Binding SelectedGameItem}"
+                <ListBox x:Name="ListViewBox" ItemsSource="{Binding ListViewGames}" SelectedItem="{Binding SelectedGameItem}"
                          Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
@@ -508,7 +508,7 @@
                 </ListBox>
 
                 <!-- 2. GRID COVER VIEW -->
-                <ListBox ItemsSource="{Binding DisplayedGames}" SelectedItem="{Binding SelectedGameItem}"
+                <ListBox x:Name="GridViewBox" ItemsSource="{Binding GridViewGames}" SelectedItem="{Binding SelectedGameItem}"
                          Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          Visibility="{Binding IsGridView, Converter={StaticResource BoolToVis}}">
@@ -583,7 +583,7 @@
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7"
                                             Background="#CC0F141C" CornerRadius="4" Padding="6,2"
                                             Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVis}}">
-                                        <TextBlock Text="{Binding RankDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding RankDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0"/>
                                     </Border>
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7"
                                             Background="#DD0F141C" CornerRadius="5" Padding="4"
@@ -592,16 +592,16 @@
                                     </Border>
 
                                     <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="7"
-                                            Background="#E6121822" BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                                            Background="#E6121822" BorderBrush="#3A4963" BorderThickness="1"
                                             CornerRadius="5" Padding="7,2">
                                         <TextBlock Text="{Binding DisplayScore}" FontSize="13" FontWeight="Bold"
-                                                   Foreground="{Binding Score, Converter={StaticResource ScoreToBrush}}"/>
+                                                   Foreground="{Binding Score, Converter={StaticResource ScoreToBrush}, ConverterParameter=DarkSurface}"/>
                                     </Border>
 
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7"
                                             Background="#CC121822" CornerRadius="4" Padding="6,2"
                                             Visibility="{Binding PlayedPlatforms, Converter={StaticResource NullToVis}}">
-                                        <TextBlock Text="{Binding PlayedPlatforms}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding PlayedPlatforms}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7FB0FF"/>
                                     </Border>
                                 </Grid>
 
@@ -617,7 +617,7 @@
                 </ListBox>
 
                 <!-- 3. COMPACT VIEW -->
-                <ListBox ItemsSource="{Binding DisplayedGames}" SelectedItem="{Binding SelectedGameItem}"
+                <ListBox x:Name="CompactViewBox" ItemsSource="{Binding CompactViewGames}" SelectedItem="{Binding SelectedGameItem}"
                          Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"

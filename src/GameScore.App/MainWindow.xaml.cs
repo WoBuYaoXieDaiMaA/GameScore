@@ -2,7 +2,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using GameScore.App.Helpers;
 using GameScore.App.ViewModels;
 using GameScore.App.Views;
@@ -16,6 +18,7 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
     private bool _drawerVisualOpen;
+    private int _transitionSerial;
 
     public MainWindow(MainViewModel vm)
     {
@@ -24,6 +27,97 @@ public partial class MainWindow : Window
         _vm = vm;
         DataContext = _vm;
         _vm.PropertyChanged += OnViewModelPropertyChanged;
+        _vm.ListTransitionRequested += OnListTransitionRequested;
+    }
+
+    private void OnListTransitionRequested(string viewMode, bool resetScroll)
+    {
+        int serial = ++_transitionSerial;
+        var targetListBox = viewMode switch
+        {
+            "Grid" => GridViewBox,
+            "Compact" => CompactViewBox,
+            _ => ListViewBox
+        };
+        bool isGrid = string.Equals(viewMode, "Grid", StringComparison.OrdinalIgnoreCase);
+
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (serial != _transitionSerial || targetListBox.Visibility != Visibility.Visible)
+                return;
+
+            if (resetScroll)
+            {
+                var sv = FindVisualChild<ScrollViewer>(targetListBox);
+                sv?.ScrollToTop();
+            }
+
+            targetListBox.UpdateLayout();
+
+            int total = targetListBox.Items.Count;
+            if (total == 0) return;
+
+            int maxAnimated = Math.Min(total, isGrid ? 20 : 16);
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var duration = TimeSpan.FromMilliseconds(isGrid ? 240 : 220);
+            int staggerMs = isGrid ? 16 : 15;
+            double startOffset = isGrid ? 36.0 : 26.0;
+
+            int visualIdx = 0;
+            for (int i = 0; i < maxAnimated; i++)
+            {
+                if (targetListBox.ItemContainerGenerator.ContainerFromIndex(i) is not ListBoxItem container)
+                    continue;
+
+                var transform = container.RenderTransform as TranslateTransform;
+                if (transform is null || transform.IsFrozen)
+                {
+                    transform = new TranslateTransform();
+                    container.RenderTransform = transform;
+                }
+
+                // Clear any previous animations before starting fresh
+                container.BeginAnimation(OpacityProperty, null);
+                transform.BeginAnimation(TranslateTransform.XProperty, null);
+                transform.BeginAnimation(TranslateTransform.YProperty, null);
+
+                container.Opacity = 0;
+                transform.X = isGrid ? startOffset : 0;
+                transform.Y = isGrid ? 0 : startOffset;
+
+                var beginTime = TimeSpan.FromMilliseconds(visualIdx * staggerMs);
+                visualIdx++;
+
+                var fadeAnim = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(180))
+                {
+                    BeginTime = beginTime,
+                    EasingFunction = ease
+                };
+                var slideAnim = new DoubleAnimation(startOffset, 0.0, duration)
+                {
+                    BeginTime = beginTime,
+                    EasingFunction = ease
+                };
+
+                container.BeginAnimation(OpacityProperty, fadeAnim);
+                transform.BeginAnimation(
+                    isGrid ? TranslateTransform.XProperty : TranslateTransform.YProperty,
+                    slideAnim);
+            }
+        }, DispatcherPriority.Loaded);
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) return match;
+            var nested = FindVisualChild<T>(child);
+            if (nested is not null) return nested;
+        }
+        return null;
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

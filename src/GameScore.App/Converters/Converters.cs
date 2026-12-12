@@ -53,7 +53,9 @@ public class ScoreToBrushConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        bool light = Helpers.ThemeManager.IsLightTheme;
+        bool forceDarkSurface = parameter is string s &&
+                                string.Equals(s, "DarkSurface", StringComparison.OrdinalIgnoreCase);
+        bool light = !forceDarkSurface && Helpers.ThemeManager.IsLightTheme;
         if (value is double score)
         {
             if (score >= 90) return light ? LightGold : DarkGold;
