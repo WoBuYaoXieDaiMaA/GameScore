@@ -29,7 +29,7 @@ public class ExternalGameSearchResult
         {
             if (OriginalReleaseYear is null && OriginalPlatforms.Count == 0)
                 return string.Empty;
-            var parts = new List<string> { "Origin" };
+            var parts = new List<string> { "原版" };
             if (OriginalPlatforms.Count > 0) parts.Add(OriginalPlatformsDisplay);
             if (OriginalReleaseYear.HasValue) parts.Add(OriginalReleaseYear.Value.ToString());
             return string.Join(" ", parts);

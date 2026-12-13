@@ -34,10 +34,11 @@
                 <ColumnDefinition Width="96"/>
             </Grid.ColumnDefinitions>
 
-            <TextBox x:Name="SearchBox" Grid.Column="0" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnSearchKeyDown"/>
-            <TextBlock Grid.Column="0" Text="输入游戏名（如：Dark Souls / 艾尔登法环 / The Last of Us）..."
-                       Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0"
-                       Visibility="{Binding Query, Converter={StaticResource InverseNullToVis}}"/>
+            <TextBox x:Name="SearchBox" Grid.Column="0" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
+                     helpers:WatermarkHelper.Placeholder="{Binding ElementName=SearchBoxHint}"
+                     KeyDown="OnSearchKeyDown"/>
+            <TextBlock x:Name="SearchBoxHint" Grid.Column="0" Text="输入游戏名（如：Dark Souls / 艾尔登法环 / The Last of Us）..."
+                       Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0"/>
 
             <ComboBox Grid.Column="2" ItemsSource="{Binding ProviderChoices}" SelectedItem="{Binding SelectedProviderChoice}"/>
             <Button Grid.Column="4" Content="搜索" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SearchCommand}"/>
@@ -106,16 +107,16 @@
                                                Visibility="{Binding ReleaseYear, Converter={StaticResource NullToVis}}"/>
                                 </StackPanel>
                                 <TextBlock Text="{Binding EnglishTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                    <Border Background="{DynamicResource BgInputBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,6,0"
+                                <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <Border Background="{DynamicResource BgInputBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,6,3"
                                             Visibility="{Binding PlatformsDisplay, Converter={StaticResource NullToVis}}">
-                                        <TextBlock Text="{Binding PlatformsDisplay}" FontSize="11" Foreground="{DynamicResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding PlatformsDisplay}" FontSize="11" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap"/>
                                     </Border>
-                                    <Border Background="{DynamicResource WarningSoftBgBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                                    <Border Background="{DynamicResource WarningSoftBgBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,0,3"
                                             Visibility="{Binding OriginBadge, Converter={StaticResource NullToVis}}">
-                                        <TextBlock Text="{Binding OriginBadge}" FontSize="11" Foreground="{DynamicResource GoldBrush}"/>
+                                        <TextBlock Text="{Binding OriginBadge}" FontSize="11" Foreground="{DynamicResource GoldBrush}" TextWrapping="Wrap"/>
                                     </Border>
-                                </StackPanel>
+                                </WrapPanel>
                             </StackPanel>
                         </Grid>
                     </DataTemplate>
@@ -170,7 +171,8 @@
                                         <TextBlock Text="自动匹配的发售信息" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GoldBrush}"/>
                                         <TextBlock Text="{Binding SelectedResult.ReleaseYear, StringFormat=当前版本年份：{0}}" FontSize="12" Margin="0,4,0,0"/>
                                         <TextBlock Text="{Binding SelectedResult.OriginalTitle, StringFormat=原版名称：{0}}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{Binding SelectedResult.OriginBadge, StringFormat=最早发售：{0}}" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource GoldBrush}"/>
+                                        <TextBlock Text="{Binding SelectedResult.OriginBadge, StringFormat=最早发售：{0}}" FontSize="12" Margin="0,2,0,0"
+                                                   Foreground="{DynamicResource GoldBrush}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
 

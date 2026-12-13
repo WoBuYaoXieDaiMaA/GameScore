@@ -62,7 +62,7 @@ public class IgdbMapperTests
         Assert.Equal("Dark Souls", mapped.OriginalTitle);
         Assert.Equal(2011, mapped.OriginalReleaseYear);
         Assert.Equal(new[] { "PS3", "XBOX360" }, mapped.OriginalPlatforms);
-        Assert.Equal("Origin PS3&XBOX360 2011", mapped.OriginBadge);
+        Assert.Equal("原版 PS3&XBOX360 2011", mapped.OriginBadge);
         Assert.Contains("t_cover_big", mapped.CoverUrl);
     }
 }

@@ -13,6 +13,10 @@ public partial class DarkTitleBar : UserControl
         DependencyProperty.Register(nameof(ShowMinMax), typeof(bool), typeof(DarkTitleBar),
             new PropertyMetadata(true, (d, e) => ((DarkTitleBar)d).UpdateButtons()));
 
+    public static readonly DependencyProperty ShowHeaderProperty =
+        DependencyProperty.Register(nameof(ShowHeader), typeof(bool), typeof(DarkTitleBar),
+            new PropertyMetadata(true, (d, e) => ((DarkTitleBar)d).UpdateHeaderVisibility()));
+
     public string Title
     {
         get => (string)GetValue(TitleProperty);
@@ -25,15 +29,54 @@ public partial class DarkTitleBar : UserControl
         set => SetValue(ShowMinMaxProperty, value);
     }
 
+    public bool ShowHeader
+    {
+        get => (bool)GetValue(ShowHeaderProperty);
+        set => SetValue(ShowHeaderProperty, value);
+    }
+
+    private Window? _hostWindow;
+
     public DarkTitleBar()
     {
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            if (string.IsNullOrEmpty(Title) && Window.GetWindow(this) is { } w)
-                TitleText.Text = w.Title;
+            if (Window.GetWindow(this) is { } w)
+            {
+                if (string.IsNullOrEmpty(Title))
+                    TitleText.Text = w.Title;
+
+                if (_hostWindow != w)
+                {
+                    if (_hostWindow is not null)
+                        _hostWindow.StateChanged -= OnHostWindowStateChanged;
+                    _hostWindow = w;
+                    _hostWindow.StateChanged += OnHostWindowStateChanged;
+                }
+                UpdateMaximizeGlyph();
+            }
             UpdateButtons();
+            UpdateHeaderVisibility();
         };
+        Unloaded += (_, _) =>
+        {
+            if (_hostWindow is not null)
+            {
+                _hostWindow.StateChanged -= OnHostWindowStateChanged;
+                _hostWindow = null;
+            }
+        };
+    }
+
+    private void OnHostWindowStateChanged(object? sender, EventArgs e) => UpdateMaximizeGlyph();
+
+    private void UpdateMaximizeGlyph()
+    {
+        bool maximized = _hostWindow?.WindowState == WindowState.Maximized;
+        MaximizeIcon.Visibility = maximized ? Visibility.Collapsed : Visibility.Visible;
+        RestoreIcon.Visibility = maximized ? Visibility.Visible : Visibility.Collapsed;
+        MaxBtn.ToolTip = maximized ? "还原" : "最大化";
     }
 
     private void UpdateButtons()
@@ -41,6 +84,11 @@ public partial class DarkTitleBar : UserControl
         var vis = ShowMinMax ? Visibility.Visible : Visibility.Collapsed;
         MinBtn.Visibility = vis;
         MaxBtn.Visibility = vis;
+    }
+
+    private void UpdateHeaderVisibility()
+    {
+        HeaderPanel.Visibility = ShowHeader ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e)

@@ -308,15 +308,15 @@
                     <Border Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrushDark}"
                             BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,12">
                         <StackPanel Orientation="Horizontal">
-                            <Border Width="54" Height="54" CornerRadius="15" Margin="0,0,16,0" VerticalAlignment="Center">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#5B9BFF" Offset="0"/>
-                                        <GradientStop Color="#3B6FE0" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                                <TextBlock Text="G" FontSize="28" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
+                            <Grid Width="52" Height="52" Margin="0,0,16,0" VerticalAlignment="Center" Background="Transparent">
+                                <Viewbox Width="36" Height="36" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Stroke="{DynamicResource LogoBrush}" StrokeThickness="4.2"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Data="M 18.0 6.0 A 8.5 8.5 0 1 0 20.5 12.0 L 12.8 12.0"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="GameScore" FontSize="20" FontWeight="Bold"/>
                                 <TextBlock Text="个人游戏评价、评分与榜单管理桌面软件" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>

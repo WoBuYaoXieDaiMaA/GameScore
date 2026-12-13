@@ -23,7 +23,7 @@ public partial class OnlineSearchViewModel : ObservableObject
     public ObservableCollection<GameList> TargetLists { get; } = new();
     public IReadOnlyList<string> ProviderChoices { get; } = new[]
     {
-        "Auto (智能优选)",
+        "Auto",
         "Bangumi",
         "RAWG",
         "Steam",
@@ -31,7 +31,7 @@ public partial class OnlineSearchViewModel : ObservableObject
     };
 
     [ObservableProperty] private string _query = string.Empty;
-    [ObservableProperty] private string _selectedProviderChoice = "Auto (智能优选)";
+    [ObservableProperty] private string _selectedProviderChoice = "Auto";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _statusText = "输入游戏中文名或英文名搜索全网游戏库（默认免密钥支持 Bangumi 全平台中文库）";
 

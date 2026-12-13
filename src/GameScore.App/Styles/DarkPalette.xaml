@@ -35,6 +35,7 @@
     <Color x:Key="TextSecondaryColor">#95A3B8</Color>
     <Color x:Key="TextMutedColor">#64748B</Color>
     <Color x:Key="TextReviewColor">#B8C7DD</Color>
+    <Color x:Key="LogoColor">#FFFFFF</Color>
 
     <Color x:Key="ToolTipBgColor">#1B2434</Color>
     <Color x:Key="ToolTipBorderColor">#33435E</Color>
@@ -80,6 +81,7 @@
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
     <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}"/>
     <SolidColorBrush x:Key="TextReviewBrush" Color="{StaticResource TextReviewColor}"/>
+    <SolidColorBrush x:Key="LogoBrush" Color="{StaticResource LogoColor}"/>
 
     <SolidColorBrush x:Key="ToolTipBgBrush" Color="{StaticResource ToolTipBgColor}"/>
     <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{StaticResource ToolTipBorderColor}"/>
