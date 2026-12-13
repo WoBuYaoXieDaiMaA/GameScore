@@ -158,6 +158,16 @@ public partial class MainViewModel : ObservableObject
         await ReloadAllAsync();
     }
 
+    public async Task ReloadAfterDataDirectoryChangeAsync()
+    {
+        CloseDetail();
+        IsSelectionMode = false;
+        await _repository.InitializeAsync();
+        await ReloadAllAsync();
+        RefreshApiStatus();
+        StatusMessage = $"已切换数据目录：{AppPaths.GetDataDirectory()}";
+    }
+
     public void RefreshApiStatus()
     {
         var settings = _settingsStore.Load();

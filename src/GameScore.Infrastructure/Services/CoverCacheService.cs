@@ -7,13 +7,15 @@ namespace GameScore.Infrastructure.Services;
 public class CoverCacheService
 {
     private readonly HttpClient _httpClient;
-    private readonly string _coversDir;
+    private readonly string? _explicitCoversDir;
 
     public CoverCacheService(HttpClient httpClient, string? coversDir = null)
     {
         _httpClient = httpClient;
-        _coversDir = coversDir ?? AppPaths.GetCoversDirectory();
+        _explicitCoversDir = coversDir;
     }
+
+    private string ResolveCoversDir() => _explicitCoversDir ?? AppPaths.GetCoversDirectory();
 
     public async Task<string> DownloadAndCacheAsync(string? coverUrl, CancellationToken ct = default)
     {
@@ -31,8 +33,9 @@ public class CoverCacheService
             if (string.IsNullOrWhiteSpace(ext) || ext.Length > 5)
                 ext = ".jpg";
 
-            Directory.CreateDirectory(_coversDir);
-            var targetPath = Path.Combine(_coversDir, $"{hash}{ext}");
+            var coversDir = ResolveCoversDir();
+            Directory.CreateDirectory(coversDir);
+            var targetPath = Path.Combine(coversDir, $"{hash}{ext}");
             if (File.Exists(targetPath))
                 return targetPath;
 

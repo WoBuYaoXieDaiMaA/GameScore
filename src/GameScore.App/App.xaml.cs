@@ -50,13 +50,10 @@ public partial class App : Application
 
     private static void ConfigureServices(IServiceCollection services)
     {
-        var dbPath = AppPaths.GetDatabasePath();
-        var dbOptions = new DbContextOptionsBuilder<GameScoreDbContext>()
-            .UseSqlite($"Data Source={dbPath}")
-            .Options;
-
-        services.AddSingleton(dbOptions);
-        services.AddSingleton<IGameRepository, SqliteGameRepository>();
+        services.AddSingleton<IGameRepository>(_ => new SqliteGameRepository(() =>
+            new DbContextOptionsBuilder<GameScoreDbContext>()
+                .UseSqlite($"Data Source={AppPaths.GetDatabasePath()}")
+                .Options));
         services.AddSingleton<IExcelImporter, ZgnExcelImporter>();
         services.AddSingleton<JsonSettingsStore>();
 

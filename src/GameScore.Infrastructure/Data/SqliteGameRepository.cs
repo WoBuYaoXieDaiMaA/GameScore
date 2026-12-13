@@ -6,14 +6,19 @@ namespace GameScore.Infrastructure.Data;
 
 public class SqliteGameRepository : IGameRepository
 {
-    private readonly DbContextOptions<GameScoreDbContext> _options;
+    private readonly Func<DbContextOptions<GameScoreDbContext>> _optionsFactory;
 
     public SqliteGameRepository(DbContextOptions<GameScoreDbContext> options)
+        : this(() => options)
     {
-        _options = options;
     }
 
-    private GameScoreDbContext CreateContext() => new(_options);
+    public SqliteGameRepository(Func<DbContextOptions<GameScoreDbContext>> optionsFactory)
+    {
+        _optionsFactory = optionsFactory;
+    }
+
+    private GameScoreDbContext CreateContext() => new(_optionsFactory());
 
     public Task InitializeAsync(CancellationToken ct = default)
     {

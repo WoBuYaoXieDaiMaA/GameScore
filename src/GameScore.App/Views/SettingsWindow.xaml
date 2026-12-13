@@ -234,13 +234,34 @@
                     <Border Background="{DynamicResource BgSecondaryBrush}" BorderBrush="{DynamicResource BorderBrushDark}"
                             BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="SQLite 数据库与封面缓存目录" FontSize="13.5" FontWeight="SemiBold"/>
-                            <TextBlock Text="所有榜单、评分、短评、长评与下载的封面图均保存在本地，备份只需复制整个 Data 文件夹。"
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Left" Text="SQLite 数据库与封面缓存目录" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Border x:Name="DataDirBadge" DockPanel.Dock="Right" Background="{DynamicResource AccentSoftBgBrush}" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock x:Name="DataDirBadgeText" Text="默认目录" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftFgBrush}"/>
+                                </Border>
+                            </DockPanel>
+                            <TextBlock Text="所有榜单、评分、短评、长评与下载的封面图均保存在此目录中；可自定义路径（如其他磁盘或云盘同步目录），确定后自动迁移数据。"
                                        FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,10"/>
-                            <Border Background="{DynamicResource BgInputBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,12">
+                            <Border Background="{DynamicResource BgInputBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,10">
                                 <TextBlock x:Name="DataPathText" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                             </Border>
-                            <Button Content="打开数据文件夹" Style="{StaticResource MinimalPrimaryPillStyle}" HorizontalAlignment="Left" Click="OnOpenDataFolderClick"/>
+                            <CheckBox x:Name="DeleteOldDataAfterMigrationCheck"
+                                      Content="迁移完成后删除原目录中的旧数据（不勾选则保留备份）"
+                                      IsChecked="False" FontSize="12" Margin="0,0,0,12"/>
+                            <WrapPanel Orientation="Horizontal">
+                                <Button x:Name="ChangeDataDirBtn" Content="更改目录并迁移..."
+                                        Style="{StaticResource MinimalPrimaryPillStyle}"
+                                        Margin="0,0,8,4" Click="OnChangeDataFolderClick"/>
+                                <Button x:Name="OpenDataDirBtn" Content="打开文件夹"
+                                        Style="{StaticResource MinimalPillButtonStyle}"
+                                        Margin="0,0,8,4" Click="OnOpenDataFolderClick"/>
+                                <Button x:Name="ResetDataDirBtn" Content="恢复默认目录"
+                                        Style="{StaticResource MinimalPillButtonStyle}"
+                                        Margin="0,0,0,4" Visibility="Collapsed" Click="OnResetDataFolderClick"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="DataMigrationStatusText" FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" Margin="2,8,0,0" Visibility="Collapsed"/>
                         </StackPanel>
                     </Border>
 

@@ -300,7 +300,8 @@ public partial class MainWindow : Window
         var dialog = new SettingsWindow(
             _vm.SettingsStore,
             () => _vm.ClearCurrentListAsync(),
-            _vm.AiAuditService) { Owner = this };
+            _vm.AiAuditService,
+            () => _vm.ReloadAfterDataDirectoryChangeAsync()) { Owner = this };
         if (dialog.ShowDialog() == true)
         {
             var updated = _vm.SettingsStore.Load();

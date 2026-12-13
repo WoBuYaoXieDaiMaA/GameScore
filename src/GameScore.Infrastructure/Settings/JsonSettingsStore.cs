@@ -5,22 +5,25 @@ namespace GameScore.Infrastructure.Settings;
 
 public class JsonSettingsStore
 {
-    private readonly string _settingsPath;
+    private readonly string? _explicitPath;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     public JsonSettingsStore(string? settingsPath = null)
     {
-        _settingsPath = settingsPath ?? AppPaths.GetSettingsPath();
+        _explicitPath = settingsPath;
     }
+
+    private string ResolveSettingsPath() => _explicitPath ?? AppPaths.GetSettingsPath();
 
     public AppSettings Load()
     {
-        if (!File.Exists(_settingsPath))
+        var path = ResolveSettingsPath();
+        if (!File.Exists(path))
             return new AppSettings();
 
         try
         {
-            var json = File.ReadAllText(_settingsPath);
+            var json = File.ReadAllText(path);
             return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
         }
         catch
@@ -31,11 +34,12 @@ public class JsonSettingsStore
 
     public void Save(AppSettings settings)
     {
-        var dir = Path.GetDirectoryName(_settingsPath);
+        var path = ResolveSettingsPath();
+        var dir = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
         var json = JsonSerializer.Serialize(settings, JsonOptions);
-        File.WriteAllText(_settingsPath, json);
+        File.WriteAllText(path, json);
     }
 }

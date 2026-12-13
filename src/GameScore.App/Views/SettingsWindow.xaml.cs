@@ -7,6 +7,7 @@ using GameScore.App.Helpers;
 using GameScore.Core.Models;
 using GameScore.Infrastructure.Services;
 using GameScore.Infrastructure.Settings;
+using Microsoft.Win32;
 
 namespace GameScore.App.Views;
 
@@ -15,57 +16,27 @@ public partial class SettingsWindow : Window
     private readonly JsonSettingsStore _store;
     private readonly AiGameAuditService? _aiAuditService;
     private readonly Func<Task<int>>? _clearListAction;
-    private readonly AppSettings _originalSettings;
+    private readonly Func<Task>? _onDataDirChangedAsync;
+    private AppSettings _originalSettings;
     private bool _isInitializing = true;
     private bool _saved;
 
     public SettingsWindow(
         JsonSettingsStore store,
         Func<Task<int>>? clearListAction = null,
-        AiGameAuditService? aiAuditService = null)
+        AiGameAuditService? aiAuditService = null,
+        Func<Task>? onDataDirChangedAsync = null)
     {
         InitializeComponent();
         DarkWindowHelper.ApplyDarkChrome(this, resizable: false);
         _store = store;
         _aiAuditService = aiAuditService;
         _clearListAction = clearListAction;
+        _onDataDirChangedAsync = onDataDirChangedAsync;
         _originalSettings = _store.Load();
 
-        AiBaseUrlBox.Text = string.IsNullOrWhiteSpace(_originalSettings.AiApiBaseUrl)
-            ? "https://api.deepseek.com/v1"
-            : _originalSettings.AiApiBaseUrl;
-        AiApiKeyBox.Text = _originalSettings.AiApiKey;
-        AiModelBox.Text = string.IsNullOrWhiteSpace(_originalSettings.AiModel)
-            ? "deepseek-flash"
-            : _originalSettings.AiModel;
-        AiThinkingEffortBox.SelectedIndex = AiGameAuditService.ParseThinkingMode(_originalSettings.AiThinkingEffort) switch
-        {
-            AiThinkingMode.Disabled => 0,
-            AiThinkingMode.High => 2,
-            AiThinkingMode.Max => 3,
-            _ => 1
-        };
-        UseAiForMatchingCheckBox.IsChecked = _originalSettings.UseAiForMatching;
-
-        RawgApiKeyBox.Text = _originalSettings.RawgApiKey;
-        ClientIdBox.Text = _originalSettings.IgdbClientId;
-        ClientSecretBox.Text = _originalSettings.IgdbClientSecret;
-        ProviderBox.SelectedIndex = _originalSettings.PreferredProvider switch
-        {
-            "Bangumi" => 1,
-            "RAWG" => 2,
-            "Steam" => 3,
-            "IGDB" => 4,
-            _ => 0
-        };
-        DefaultViewModeBox.SelectedIndex = _originalSettings.ViewMode switch
-        {
-            "Grid" => 1,
-            "Compact" => 2,
-            _ => 0
-        };
-        ThemeBox.SelectedIndex = string.Equals(_originalSettings.Theme, "Light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-        DataPathText.Text = AppPaths.GetDataDirectory();
+        LoadFieldsFromSettings(_originalSettings);
+        RefreshDataDirDisplay();
 
         if (_clearListAction is null)
             ClearListButton.Visibility = Visibility.Collapsed;
@@ -76,6 +47,52 @@ public partial class SettingsWindow : Window
             if (!_saved)
                 ThemeManager.ApplyTheme(_originalSettings.Theme);
         };
+    }
+
+    private void LoadFieldsFromSettings(AppSettings s)
+    {
+        AiBaseUrlBox.Text = string.IsNullOrWhiteSpace(s.AiApiBaseUrl)
+            ? "https://api.deepseek.com/v1"
+            : s.AiApiBaseUrl;
+        AiApiKeyBox.Text = s.AiApiKey;
+        AiModelBox.Text = string.IsNullOrWhiteSpace(s.AiModel)
+            ? "deepseek-flash"
+            : s.AiModel;
+        AiThinkingEffortBox.SelectedIndex = AiGameAuditService.ParseThinkingMode(s.AiThinkingEffort) switch
+        {
+            AiThinkingMode.Disabled => 0,
+            AiThinkingMode.High => 2,
+            AiThinkingMode.Max => 3,
+            _ => 1
+        };
+        UseAiForMatchingCheckBox.IsChecked = s.UseAiForMatching;
+
+        RawgApiKeyBox.Text = s.RawgApiKey;
+        ClientIdBox.Text = s.IgdbClientId;
+        ClientSecretBox.Text = s.IgdbClientSecret;
+        ProviderBox.SelectedIndex = s.PreferredProvider switch
+        {
+            "Bangumi" => 1,
+            "RAWG" => 2,
+            "Steam" => 3,
+            "IGDB" => 4,
+            _ => 0
+        };
+        DefaultViewModeBox.SelectedIndex = s.ViewMode switch
+        {
+            "Grid" => 1,
+            "Compact" => 2,
+            _ => 0
+        };
+        ThemeBox.SelectedIndex = string.Equals(s.Theme, "Light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+    }
+
+    private void RefreshDataDirDisplay()
+    {
+        DataPathText.Text = AppPaths.GetDataDirectory();
+        bool isCustom = AppPaths.IsUsingCustomDataDirectory();
+        DataDirBadgeText.Text = isCustom ? "自定义目录" : "默认目录";
+        ResetDataDirBtn.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -113,6 +130,146 @@ public partial class SettingsWindow : Window
     {
         var dir = AppPaths.GetDataDirectory();
         Process.Start(new ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
+    }
+
+    private async void OnChangeDataFolderClick(object sender, RoutedEventArgs e)
+    {
+        var currentDir = AppPaths.GetDataDirectory();
+        var picker = new OpenFolderDialog
+        {
+            Title = "选择新的 GameScore 数据目录",
+            InitialDirectory = currentDir
+        };
+
+        if (picker.ShowDialog(this) != true || string.IsNullOrWhiteSpace(picker.FolderName))
+            return;
+
+        await ExecuteDataDirectorySwitchAsync(currentDir, picker.FolderName);
+    }
+
+    private async void OnResetDataFolderClick(object sender, RoutedEventArgs e)
+    {
+        var currentDir = AppPaths.GetDataDirectory();
+        var defaultDir = AppPaths.GetDefaultDataDirectory();
+        await ExecuteDataDirectorySwitchAsync(currentDir, defaultDir);
+    }
+
+    private async Task ExecuteDataDirectorySwitchAsync(string sourceDir, string targetDir)
+    {
+        try
+        {
+            DataDirectoryMigrationService.ValidateTargetDirectory(sourceDir, targetDir);
+        }
+        catch (Exception ex)
+        {
+            DarkMessageDialog.ShowWarning(this, "目录无效", ex.Message);
+            return;
+        }
+
+        bool copyDataToTarget = true;
+        bool deleteSource = DeleteOldDataAfterMigrationCheck.IsChecked == true;
+
+        if (DataDirectoryMigrationService.HasExistingDatabase(targetDir))
+        {
+            var useExisting = DarkMessageDialog.Confirm(
+                this,
+                "目标目录已有数据",
+                $"目标目录中已存在 gamescore.db：\n{targetDir}\n\n• 点击「直接使用已有数据」：直接切换到目标目录并读取其中的榜单\n• 点击「迁移并覆盖」：用当前数据覆盖目标目录中的已有数据库",
+                DarkDialogKind.Question,
+                isDanger: false,
+                confirmText: "直接使用已有数据",
+                cancelText: "迁移并覆盖");
+
+            if (useExisting)
+            {
+                copyDataToTarget = false;
+                deleteSource = false;
+            }
+            else
+            {
+                if (!DarkMessageDialog.Confirm(
+                        this,
+                        "确认覆盖目标数据",
+                        $"确定要用当前数据覆盖目标目录中的 gamescore.db 吗？\n{targetDir}",
+                        DarkDialogKind.Warning,
+                        isDanger: true,
+                        confirmText: "确认迁移并覆盖",
+                        cancelText: "取消"))
+                {
+                    return;
+                }
+                copyDataToTarget = true;
+            }
+        }
+        else
+        {
+            var cleanupHint = deleteSource ? "\n（迁移完成后将清理原目录中的旧数据）" : "\n（原目录旧数据将保留作为备份）";
+            if (!DarkMessageDialog.Confirm(
+                    this,
+                    "确认更改数据目录并迁移",
+                    $"确定将数据目录更改为：\n{targetDir}\n\n将自动迁移数据库、设置文件与全部封面缓存，并自动更新封面路径。{cleanupHint}",
+                    DarkDialogKind.Question,
+                    isDanger: false,
+                    confirmText: "确认并迁移",
+                    cancelText: "取消"))
+            {
+                return;
+            }
+        }
+
+        ChangeDataDirBtn.IsEnabled = false;
+        OpenDataDirBtn.IsEnabled = false;
+        ResetDataDirBtn.IsEnabled = false;
+        DataMigrationStatusText.Visibility = Visibility.Visible;
+        DataMigrationStatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+        DataMigrationStatusText.Text = "准备迁移数据...";
+
+        try
+        {
+            var progress = new Progress<string>(msg => DataMigrationStatusText.Text = msg);
+            var res = await DataDirectoryMigrationService.MigrateAndSwitchAsync(
+                sourceDir,
+                targetDir,
+                copyDataToTarget,
+                deleteSource,
+                updatePointer: true,
+                progress: progress);
+
+            // Reload live library and settings from the new directory immediately (no restart needed)
+            if (_onDataDirChangedAsync is not null)
+                await _onDataDirChangedAsync();
+
+            _isInitializing = true;
+            try
+            {
+                _originalSettings = _store.Load();
+                LoadFieldsFromSettings(_originalSettings);
+                ThemeManager.ApplyTheme(_originalSettings.Theme);
+                RefreshDataDirDisplay();
+            }
+            finally
+            {
+                _isInitializing = false;
+            }
+
+            DataMigrationStatusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFgBrush");
+            DataMigrationStatusText.Text = copyDataToTarget
+                ? $"✓ 迁移完成：已复制 {res.CopiedFileCount} 个文件，更新 {res.UpdatedCoverPaths} 条封面路径，已立即生效。"
+                : $"✓ 已切换至已有数据目录（已自动校准 {res.UpdatedCoverPaths} 条封面路径），立即生效。";
+        }
+        catch (Exception ex)
+        {
+            DataMigrationStatusText.SetResourceReference(TextBlock.ForegroundProperty, "DangerFgBrush");
+            DataMigrationStatusText.Text = $"✕ 迁移失败：{ex.Message}";
+            DarkMessageDialog.ShowError(this, "数据迁移失败", ex.Message);
+        }
+        finally
+        {
+            ChangeDataDirBtn.IsEnabled = true;
+            OpenDataDirBtn.IsEnabled = true;
+            ResetDataDirBtn.IsEnabled = true;
+            RefreshDataDirDisplay();
+        }
     }
 
     private async void OnClearListClick(object sender, RoutedEventArgs e)
