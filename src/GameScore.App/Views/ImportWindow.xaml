@@ -1,0 +1,579 @@
+<Window x:Class="GameScore.App.Views.ImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:GameScore.App.Views"
+        xmlns:helpers="clr-namespace:GameScore.App.Helpers"
+        Title="导入游戏"
+        Width="940" Height="700"
+        MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        Background="{DynamicResource BgPrimaryBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI">
+    <Window.Resources>
+        <Style x:Key="TopTabButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModeTabButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FilterPillButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource BgInputBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDark}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1" Background="{DynamicResource BgPrimaryBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Window Title Bar -->
+            <views:DarkTitleBar Grid.Row="0" Title="导入游戏" ShowMinMax="False"/>
+
+            <!-- Top Tab Navigation + Shared Target List -->
+            <Border Grid.Row="1" Margin="20,4,20,12" Padding="6"
+                    Background="{DynamicResource BgSecondaryBrush}"
+                    BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                    CornerRadius="12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,6,0">
+                        <TextBlock Text="导入到榜单" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="TargetListCombo" Width="148" DisplayMemberPath="Name" SelectedValuePath="Id"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ExcelTabBtn" Style="{StaticResource TopTabButtonStyle}" Click="OnSelectExcelTab">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Data="M 14 2 H 6 A 2 2 0 0 0 4 4 V 20 A 2 2 0 0 0 6 22 H 18 A 2 2 0 0 0 20 20 V 8 Z M 14 2 V 8 H 20 M 8 13 H 16 M 8 17 H 16 M 10 9 H 8"/>
+                                <TextBlock Text="Excel 表格" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="SteamTabBtn" Style="{StaticResource TopTabButtonStyle}" Click="OnSelectSteamTab">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      Data="M11.98,0C5.63,0,0.44,4.93,0.03,11.17l6.43,2.66c0.54-0.37,1.2-0.59,1.91-0.59c0.06,0,0.13,0,0.19,0.01l2.86-4.15v-0.06c0-2.49,2.03-4.52,4.52-4.52c2.49,0,4.52,2.03,4.52,4.52c0,2.49-2.03,4.52-4.52,4.52h-0.1l-4.08,2.91c0,0.05,0.01,0.11,0.01,0.16c0,1.87-1.52,3.39-3.39,3.39c-1.64,0-3.01-1.17-3.32-2.72L0.5,15.41C2.03,20.38,6.59,24,11.98,24C18.62,24,24,18.62,24,11.98C24,5.36,18.62,0,11.98,0z"/>
+                                <TextBlock Text="Steam" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- TAB 1: EXCEL IMPORT -->
+            <Grid x:Name="ExcelPanel" Grid.Row="2" Margin="20,0,20,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- File Drop / Pick Area -->
+                <Border x:Name="ExcelDropBorder" Grid.Row="0"
+                        Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1.5"
+                        CornerRadius="14" Padding="24"
+                        AllowDrop="True" Cursor="Hand"
+                        MouseLeftButtonUp="OnPickExcelFileClick"
+                        DragEnter="OnExcelDragEnter" DragOver="OnExcelDragOver"
+                        DragLeave="OnExcelDragLeave" Drop="OnExcelDrop">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560">
+                        <Border Width="60" Height="60" CornerRadius="16" Background="{DynamicResource AccentSoftBgBrush}"
+                                HorizontalAlignment="Center" Margin="0,0,0,16">
+                            <Path Width="28" Height="28" Stretch="Uniform"
+                                  Stroke="{DynamicResource AccentSoftFgBrush}"
+                                  StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Data="M 14 2 H 6 A 2 2 0 0 0 4 4 V 20 A 2 2 0 0 0 6 22 H 18 A 2 2 0 0 0 20 20 V 8 Z M 14 2 V 8 H 20 M 12 18 V 12 M 9 15 L 12 12 L 15 15"/>
+                        </Border>
+
+                        <TextBlock x:Name="ExcelFileTitleText" Text="点击选择或拖拽 Excel 文件到此处"
+                                   FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="ExcelFilePathText" Text="支持 .xlsx / .xlsm 格式的游戏评分榜单表格"
+                                   FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+
+                        <Button x:Name="BrowseExcelBtn" Content="浏览本地文件..."
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="16,7" Margin="0,18,0,0" HorizontalAlignment="Center"
+                                Click="OnBrowseExcelBtnClick"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Options & Tips -->
+                <Border Grid.Row="1" Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                        CornerRadius="12" Padding="16,12" Margin="0,12,0,0">
+                    <StackPanel>
+                        <CheckBox x:Name="ExcelAutoMatchCheck" Content="导入完成后自动匹配全网游戏库（补充正式名、封面与首发信息）"
+                                  IsChecked="True" FontSize="12.5"/>
+                        <TextBlock Text="支持自动识别游戏名、游玩年份、评分、游玩平台、原版发售信息、短评与长评；若榜单内已有同名游戏，将弹出冲突对比窗口供你选择保留或覆盖。"
+                                   FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                                   TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Excel Footer -->
+                <DockPanel Grid.Row="2" Margin="0,14,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="ExcelCancelBtn" Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="18,8" Margin="0,0,10,0" Click="OnCancelClick"/>
+                        <Button x:Name="ExcelImportBtn" Content="开始导入" Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="20,8" IsEnabled="False" Click="OnStartExcelImportClick"/>
+                    </StackPanel>
+                    <TextBlock x:Name="ExcelStatusText" Text="请选择要导入的 Excel 表格文件" FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,0,16,0"/>
+                </DockPanel>
+            </Grid>
+
+            <!-- TAB 2: STEAM IMPORT -->
+            <Grid x:Name="SteamPanel" Grid.Row="2" Margin="20,0,20,18" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- 1. Mode Switch & Connection Card -->
+                <Border Grid.Row="0" Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                        CornerRadius="12" Padding="14,12" Margin="0,0,0,10">
+                    <StackPanel>
+                        <!-- Mode Tabs & API Key Link -->
+                        <DockPanel Margin="0,0,0,10" LastChildFill="False">
+                            <Border DockPanel.Dock="Left" Background="{DynamicResource BgInputBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                                    CornerRadius="9" Padding="3">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="WebApiModeBtn" Content="Steam Web API"
+                                            Style="{StaticResource ModeTabButtonStyle}" Click="OnSelectWebApiMode"/>
+                                    <Button x:Name="LocalScanModeBtn" Content="本机 Steam 扫描（免 Key）"
+                                            Style="{StaticResource ModeTabButtonStyle}" Click="OnSelectLocalScanMode"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="ApiKeyLinkBlock" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12" Margin="12,0,2,0">
+                                <Hyperlink NavigateUri="https://steamcommunity.com/dev/apikey"
+                                           RequestNavigate="OnHyperlinkNavigate"
+                                           Foreground="{DynamicResource AccentSoftFgBrush}" TextDecorations="None">
+                                    获取 Steam API Key ↗
+                                </Hyperlink>
+                            </TextBlock>
+                        </DockPanel>
+
+                        <!-- Web API Inputs -->
+                        <StackPanel x:Name="WebApiInputPanel">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.15*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="1.25*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Grid Grid.Column="0">
+                                    <TextBox x:Name="ApiKeyBox" Padding="10,7"
+                                             helpers:WatermarkHelper.Placeholder="{Binding ElementName=ApiKeyHint}"/>
+                                    <TextBlock x:Name="ApiKeyHint" Text="Steam Web API Key"
+                                               Foreground="{DynamicResource TextMutedBrush}" FontSize="12.5"
+                                               Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                </Grid>
+
+                                <Grid Grid.Column="2">
+                                    <TextBox x:Name="SteamIdBox" Padding="10,7"
+                                             helpers:WatermarkHelper.Placeholder="{Binding ElementName=SteamIdHint}"/>
+                                    <TextBlock x:Name="SteamIdHint" Text="SteamID64 / 自定义 ID / 个人主页链接"
+                                               Foreground="{DynamicResource TextMutedBrush}" FontSize="12.5"
+                                               Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                </Grid>
+
+                                <Button x:Name="FetchWebApiBtn" Grid.Column="4" Content="读取游戏库"
+                                        Style="{StaticResource PrimaryButtonStyle}" Padding="18,7"
+                                        Click="OnFetchLibraryClick"/>
+                            </Grid>
+                            <TextBlock Text="支持完整 Steam 库、游玩时长与成就统计（需在 Steam 隐私设置中将「游戏详情」设为公开）。"
+                                       FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="2,7,0,0"/>
+                        </StackPanel>
+
+                        <!-- Local Scan Panel -->
+                        <DockPanel x:Name="LocalScanPanel" Visibility="Collapsed">
+                            <Button x:Name="ScanLocalBtn" DockPanel.Dock="Right" Content="扫描本机 Steam"
+                                    Style="{StaticResource PrimaryButtonStyle}" Padding="18,7" Margin="14,0,0,0"
+                                    Click="OnFetchLibraryClick"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="免 API Key，自动读取本机 Steam 所有库目录中已安装的游戏及本地游玩时长。"
+                                           FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="仅包含本机已安装游戏；如需导入云端完整库或成就进度，请切换到左侧 Steam Web API 模式。"
+                                           FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Filter Bar & Selective Import Options -->
+                <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                    <!-- Row A: Search + Filter Pills -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <TextBox x:Name="FilterSearchBox" Padding="10,6" TextChanged="OnFilterChanged"
+                                     helpers:WatermarkHelper.Placeholder="{Binding ElementName=FilterSearchHint}"/>
+                            <TextBlock x:Name="FilterSearchHint" Text="搜索游戏名..."
+                                       Foreground="{DynamicResource TextMutedBrush}" FontSize="12"
+                                       Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Grid>
+
+                        <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+                            <Button x:Name="FilterAllBtn" Content="全部" Style="{StaticResource FilterPillButtonStyle}" Tag="All" Click="OnFilterPillClick"/>
+                            <Button x:Name="FilterNewBtn" Content="未入库" Style="{StaticResource FilterPillButtonStyle}" Tag="New" Click="OnFilterPillClick"/>
+                            <Button x:Name="FilterExistingBtn" Content="库中已有" Style="{StaticResource FilterPillButtonStyle}" Tag="Existing" Click="OnFilterPillClick"/>
+                        </WrapPanel>
+                    </Grid>
+
+                    <!-- Row B: Optional Import Checkboxes + Batch Select -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                            CornerRadius="9" Padding="12,8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="AiMatchBtn" Content="AI 精准判重" Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,4" FontSize="12" Margin="0,0,6,0" IsEnabled="False"
+                                        ToolTip="使用已配置的 AI 模型精准识别跨语言译名、像素复刻版、重制版与外传区别"
+                                        Click="OnAiSmartMatchClick"/>
+                                <Button x:Name="SelectVisibleBtn" Content="全选当前" Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,4" FontSize="12" Margin="0,0,6,0" Click="OnSelectVisibleClick"/>
+                                <Button x:Name="ClearSelectionBtn" Content="取消全选" Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,4" FontSize="12" Click="OnClearSelectionClick"/>
+                            </StackPanel>
+
+                            <WrapPanel VerticalAlignment="Center">
+                                <CheckBox x:Name="ImportPlaytimeCheck" Content="导入游玩时长" IsChecked="True"
+                                          Margin="0,0,18,0" FontSize="12.5" Checked="OnOptionCheckChanged" Unchecked="OnOptionCheckChanged"/>
+                                <CheckBox x:Name="ImportAchievementsCheck" Content="导入成就进度" IsChecked="True"
+                                          Margin="0,0,18,0" FontSize="12.5"
+                                          ToolTip="仅统计解锁数与总数（如 28 / 42），不导入单个成就详情"
+                                          Checked="OnOptionCheckChanged" Unchecked="OnOptionCheckChanged"/>
+                                <CheckBox x:Name="UpdateExistingCheck" Content="同步更新库中已有游戏" IsChecked="True"
+                                          FontSize="12.5"
+                                          ToolTip="对库中已有游戏仅补充或更新游玩时长与成就，不覆盖已有评分和评价"
+                                          Checked="OnOptionCheckChanged" Unchecked="OnOptionCheckChanged"/>
+                            </WrapPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 3. Games Selection List -->
+                <Border Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                        CornerRadius="12" Padding="6">
+                    <Grid>
+                        <!-- Empty State -->
+                        <StackPanel x:Name="EmptyStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource BgCardBrush}"
+                                    HorizontalAlignment="Center" Margin="0,0,0,10">
+                                <Path Width="24" Height="24" Stretch="Uniform"
+                                      Fill="{DynamicResource TextMutedBrush}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Data="M11.98,0C5.63,0,0.44,4.93,0.03,11.17l6.43,2.66c0.54-0.37,1.2-0.59,1.91-0.59c0.06,0,0.13,0,0.19,0.01l2.86-4.15v-0.06c0-2.49,2.03-4.52,4.52-4.52c2.49,0,4.52,2.03,4.52,4.52c0,2.49-2.03,4.52-4.52,4.52h-0.1l-4.08,2.91c0,0.05,0.01,0.11,0.01,0.16c0,1.87-1.52,3.39-3.39,3.39c-1.64,0-3.01-1.17-3.32-2.72L0.5,15.41C2.03,20.38,6.59,24,11.98,24C18.62,24,24,18.62,24,11.98C24,5.36,18.62,0,11.98,0z"/>
+                            </Border>
+                            <TextBlock x:Name="EmptyStateTitle" Text="点击上方「读取游戏库」加载你的 Steam 游戏"
+                                       FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="EmptyStateSubtitle" Text="加载后可按游玩时长筛选，自由勾选要导入的游戏与同步字段"
+                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+
+                        <ListBox x:Name="GamesListBox"
+                                 Visibility="Collapsed"
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                 VirtualizingPanel.ScrollUnit="Pixel">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="2,2,4,2"/>
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="RowBd" Background="Transparent" CornerRadius="8" Padding="10,7">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource BgCardBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Cursor="Hand" MouseLeftButtonDown="OnRowClick">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="64"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="86"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                  VerticalAlignment="Center" Margin="0,0,10,0"
+                                                  Click="OnItemCheckClick"/>
+
+                                        <!-- Steam Header Mini Thumbnail -->
+                                        <Border Grid.Column="1" Width="56" Height="28" CornerRadius="5"
+                                                Background="{DynamicResource BgInputBrush}" ClipToBounds="True"
+                                                VerticalAlignment="Center" HorizontalAlignment="Left">
+                                            <Image Source="{Binding HeaderCoverUrl, Converter={StaticResource CoverToImg}}"
+                                                   Stretch="UniformToFill"/>
+                                        </Border>
+
+                                        <!-- Game Name & Match Subtitle -->
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="6,0,10,0">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding MatchHint}" FontSize="11"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding MatchHint, Converter={StaticResource NullToVis}}"/>
+                                        </StackPanel>
+
+                                        <!-- Status Pill -->
+                                        <Border Grid.Column="3" CornerRadius="6" Padding="8,3" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                Background="{DynamicResource AccentSoftBgBrush}"
+                                                Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVis}}">
+                                            <TextBlock Text="新游戏" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentSoftFgBrush}"/>
+                                        </Border>
+                                        <Border Grid.Column="3" CornerRadius="6" Padding="8,3" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                Background="{DynamicResource SuccessSoftBgBrush}"
+                                                Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="库中已有" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource SuccessFgBrush}"/>
+                                        </Border>
+
+                                        <!-- Per-row Manual Link / Unlink Override -->
+                                        <Button Grid.Column="4" Content="关联" Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="7,2" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                ToolTip="手动关联到库中已有游戏"
+                                                Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVis}}"
+                                                Click="OnManualLinkRowClick"/>
+                                        <Button Grid.Column="4" Content="取消关联" Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="7,2" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                ToolTip="取消关联（按新游戏导入）"
+                                                Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"
+                                                Click="OnUnlinkRowClick"/>
+
+                                        <!-- Playtime -->
+                                        <TextBlock Grid.Column="5" Text="{Binding PlaytimeDisplay}" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+
+                <!-- 4. Bottom Status & Action Footer -->
+                <DockPanel Grid.Row="3" Margin="0,12,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="SteamCancelBtn" Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="18,8" Margin="0,0,10,0" Click="OnCancelClick"/>
+                        <Button x:Name="SteamImportBtn" Content="开始导入" Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="20,8" IsEnabled="False" Click="OnSteamImportClick"/>
+                    </StackPanel>
+
+                    <TextBlock x:Name="SteamStatusText" Text="就绪" FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,0,16,0"/>
+                </DockPanel>
+            </Grid>
+
+            <!-- Inline Manual Library Game Link Picker Overlay -->
+            <Border x:Name="ManualLinkOverlay" Grid.Row="1" Grid.RowSpan="2"
+                    Background="#99000000" Visibility="Collapsed">
+                <Border Width="520" MaxHeight="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                        CornerRadius="14" Padding="18,16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                            <TextBlock Text="手动关联库中已有游戏" FontSize="15" FontWeight="Bold"/>
+                            <TextBlock x:Name="ManualLinkSubtitle" Text="" FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <Grid Grid.Row="1" Margin="0,0,0,10">
+                            <TextBox x:Name="ManualLinkSearchBox" Padding="10,7" TextChanged="OnManualLinkSearchChanged"
+                                     helpers:WatermarkHelper.Placeholder="{Binding ElementName=ManualLinkSearchHint}"/>
+                            <TextBlock x:Name="ManualLinkSearchHint" Text="搜索库中游戏名 / 英文名..."
+                                       Foreground="{DynamicResource TextMutedBrush}" FontSize="12.5"
+                                       Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Grid>
+
+                        <ListBox x:Name="ManualLinkListBox" Grid.Row="2"
+                                 Background="{DynamicResource BgInputBrush}"
+                                 BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 MaxHeight="270">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Bd" Background="Transparent" Padding="10,8" CornerRadius="6" Margin="2">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Cursor="Hand" MouseLeftButtonUp="OnPickManualLinkTarget">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DisplayTitleWithYear}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding EnglishTitle}" FontSize="11"
+                                                       Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding EnglishTitle, Converter={StaticResource NullToVis}}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="16,6" Click="OnCloseManualLinkOverlay"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

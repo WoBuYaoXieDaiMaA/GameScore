@@ -18,6 +18,7 @@ public partial class GameItemViewModel : ObservableObject
     public double? Score => Entry.EffectiveScore;
     public string DisplayScore => Entry.DisplayScore;
     public string PlayedPlatforms => Entry.PlayedPlatforms;
+    public string ImportSourceDisplay => Entry.ImportSourceDisplay;
     public string CombinedNotes => Entry.CombinedNotes;
     public string ShortReviewPreview => string.IsNullOrWhiteSpace(Entry.ShortReview)
         ? (string.IsNullOrWhiteSpace(Entry.LongReview) ? "" : "📝 有长评")

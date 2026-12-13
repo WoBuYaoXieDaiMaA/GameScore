@@ -92,7 +92,7 @@ public static class GameSortingService
             || ContainsIgnoreCase(g.OriginalPlatforms, term)
             || ContainsIgnoreCase(g.Notes, term)
             || ContainsIgnoreCase(g.ShortReview, term)
-            || ContainsIgnoreCase(g.LongReview, term)
+            || ContainsIgnoreCase(RichReviewSerializer.ExtractPlainText(g.LongReview), term)
             || ContainsIgnoreCase(g.ScoreLabel, term)
             || (g.PlayedVersionYear.HasValue && g.PlayedVersionYear.Value.ToString().Contains(term, StringComparison.OrdinalIgnoreCase))
             || (g.OriginalReleaseYear.HasValue && g.OriginalReleaseYear.Value.ToString().Contains(term, StringComparison.OrdinalIgnoreCase));

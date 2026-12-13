@@ -80,6 +80,7 @@ public partial class App : Application
             new SteamStoreMetadataProvider(sp.GetRequiredService<HttpClient>()));
 
         services.AddSingleton<MetadataSearchCoordinator>();
+        services.AddSingleton<SteamLibraryImportService>();
         services.AddSingleton<AiGameAuditService>(sp =>
         {
             var store = sp.GetRequiredService<JsonSettingsStore>();

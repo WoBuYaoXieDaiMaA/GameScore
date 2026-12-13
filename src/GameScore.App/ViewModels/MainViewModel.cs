@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,6 +19,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IExcelImporter _excelImporter;
     private readonly MetadataSearchCoordinator _searchCoordinator;
     private readonly LibraryMetadataMatcher _metadataMatcher;
+    private readonly SteamLibraryImportService _steamImportService;
     private readonly AiGameAuditService _aiAuditService;
     private readonly CoverCacheService _coverCache;
     private readonly JsonSettingsStore _settingsStore;
@@ -27,6 +29,7 @@ public partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _batchMatchCts;
     private bool _suppressSidebarChange;
     private bool _suppressFilterRefresh;
+    private bool _preserveLongReviewExpanded;
 
     public event Action<string, bool>? ListTransitionRequested;
 
@@ -68,6 +71,7 @@ public partial class MainViewModel : ObservableObject
     // Detail drawer & Edit mode
     [ObservableProperty] private bool _isDetailOpen;
     [ObservableProperty] private bool _isEditingDetail;
+    [ObservableProperty] private bool _isLongReviewExpanded;
 
     // Selection Mode
     [ObservableProperty] private bool _isSelectionMode;
@@ -104,18 +108,31 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _editOriginalYear = string.Empty;
     [ObservableProperty] private string _editNotes = string.Empty;
     [ObservableProperty] private string _editShortReview = string.Empty;
-    [ObservableProperty] private string _editLongReview = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LongReviewCharCountText))]
+    private string _editLongReview = string.Empty;
+
+    public string LongReviewCharCountText => $"{RichReviewSerializer.GetPlainTextLength(EditLongReview)} 字";
     [ObservableProperty] private string _editCoverDisplay = string.Empty;
     [ObservableProperty] private string _editCoverUrl = string.Empty;
     [ObservableProperty] private string _editLocalCoverPath = string.Empty;
     [ObservableProperty] private string _editExternalSource = string.Empty;
     [ObservableProperty] private string _editExternalId = string.Empty;
+    [ObservableProperty] private string _editImportSource = string.Empty;
+    [ObservableProperty] private string _editSteamAppId = string.Empty;
+    [ObservableProperty] private string _detailPlaytimeDisplay = string.Empty;
+    [ObservableProperty] private string _detailAchievementsDisplay = string.Empty;
+    [ObservableProperty] private bool _detailHasPlaytimeOrAchievements;
+    [ObservableProperty] private bool _detailIsAllAchievementsUnlocked;
+    [ObservableProperty] private string _editPlaytimeHours = string.Empty;
+    [ObservableProperty] private string _editAchievementsText = string.Empty;
 
     public MainViewModel(
         IGameRepository repository,
         IExcelImporter excelImporter,
         MetadataSearchCoordinator searchCoordinator,
         LibraryMetadataMatcher metadataMatcher,
+        SteamLibraryImportService steamImportService,
         AiGameAuditService aiAuditService,
         CoverCacheService coverCache,
         JsonSettingsStore settingsStore)
@@ -124,6 +141,7 @@ public partial class MainViewModel : ObservableObject
         _excelImporter = excelImporter;
         _searchCoordinator = searchCoordinator;
         _metadataMatcher = metadataMatcher;
+        _steamImportService = steamImportService;
         _aiAuditService = aiAuditService;
         _coverCache = coverCache;
         _settingsStore = settingsStore;
@@ -174,9 +192,23 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void CloseDetail()
     {
+        IsLongReviewExpanded = false;
         IsDetailOpen = false;
         IsEditingDetail = false;
         SelectedGameItem = null;
+    }
+
+    [RelayCommand]
+    private void ToggleLongReviewExpanded()
+    {
+        if (!HasSelectedGame) return;
+        IsLongReviewExpanded = !IsLongReviewExpanded;
+    }
+
+    [RelayCommand]
+    private void CollapseLongReview()
+    {
+        IsLongReviewExpanded = false;
     }
 
     [RelayCommand]
@@ -290,6 +322,7 @@ public partial class MainViewModel : ObservableObject
     partial void OnSelectedSidebarListChanged(SidebarListItem? value)
     {
         if (_suppressSidebarChange) return;
+        IsLongReviewExpanded = false;
         LoadGamesForSelectedListFromCache(animateTransition: true);
     }
 
@@ -318,6 +351,8 @@ public partial class MainViewModel : ObservableObject
         if (value is null)
         {
             HasSelectedGame = false;
+            if (!_preserveLongReviewExpanded)
+                IsLongReviewExpanded = false;
             IsDetailOpen = false;
             IsEditingDetail = false;
             return;
@@ -362,6 +397,18 @@ public partial class MainViewModel : ObservableObject
         EditCoverDisplay = value.BestCoverPath;
         EditExternalSource = g.ExternalSource;
         EditExternalId = g.ExternalId;
+        EditImportSource = g.ImportSource;
+        EditSteamAppId = g.SteamAppId;
+        DetailPlaytimeDisplay = g.PlaytimeDisplay;
+        DetailAchievementsDisplay = g.AchievementsDisplay;
+        DetailHasPlaytimeOrAchievements = g.HasPlaytimeOrAchievements;
+        DetailIsAllAchievementsUnlocked = g.IsAllAchievementsUnlocked;
+        EditPlaytimeHours = g.PlaytimeHours.HasValue
+            ? g.PlaytimeHours.Value.ToString("0.#", CultureInfo.InvariantCulture)
+            : string.Empty;
+        EditAchievementsText = g.AchievementsTotal is > 0
+            ? $"{g.AchievementsUnlocked ?? 0}/{g.AchievementsTotal.Value}"
+            : string.Empty;
     }
 
     private void LoadGamesForSelectedListFromCache(
@@ -459,6 +506,10 @@ public partial class MainViewModel : ObservableObject
         var (score, scoreLabel) = ZgnFieldParser.ParseScore(EditScoreText);
         int? playedYear = int.TryParse(EditPlayedYear.Trim(), out var py) ? py : null;
         int? origYear = int.TryParse(EditOriginalYear.Trim(), out var oy) ? oy : null;
+        double? playtimeHours = double.TryParse(EditPlaytimeHours.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var pt) && pt >= 0
+            ? Math.Round(pt, 1)
+            : null;
+        var (achUnlocked, achTotal) = GameEntry.ParseAchievementsText(EditAchievementsText);
 
         var entry = new GameEntry
         {
@@ -480,12 +531,25 @@ public partial class MainViewModel : ObservableObject
             CoverUrl = EditCoverUrl,
             LocalCoverPath = EditLocalCoverPath,
             ExternalSource = EditExternalSource,
-            ExternalId = EditExternalId
+            ExternalId = EditExternalId,
+            ImportSource = EditImportSource,
+            SteamAppId = EditSteamAppId,
+            PlaytimeHours = playtimeHours,
+            AchievementsUnlocked = achUnlocked,
+            AchievementsTotal = achTotal
         };
 
         await _repository.UpdateGameAsync(entry);
         IsEditingDetail = false;
-        await ReloadAllAsync(entry.Id, openDetail: true);
+        _preserveLongReviewExpanded = IsLongReviewExpanded;
+        try
+        {
+            await ReloadAllAsync(entry.Id, openDetail: true);
+        }
+        finally
+        {
+            _preserveLongReviewExpanded = false;
+        }
         StatusMessage = $"已保存《{entry.Title}》";
     }
 
@@ -498,7 +562,8 @@ public partial class MainViewModel : ObservableObject
         {
             ListId = targetListId,
             Title = "新游戏",
-            PlayedPlatforms = "PC"
+            PlayedPlatforms = "PC",
+            ImportSource = "本地"
         });
 
         await ReloadAllAsync(created.Id, openDetail: true);
@@ -588,7 +653,8 @@ public partial class MainViewModel : ObservableObject
             CoverUrl = preferredCoverUrl ?? result.CoverUrl,
             LocalCoverPath = localCover,
             ExternalSource = result.Source,
-            ExternalId = result.ExternalId
+            ExternalId = result.ExternalId,
+            ImportSource = "网络"
         };
 
         var saved = await _repository.AddGameAsync(entry);
@@ -596,9 +662,9 @@ public partial class MainViewModel : ObservableObject
         StatusMessage = $"已添加《{saved.Title}》到榜单";
     }
 
-    public async Task<(int TargetListId, string DetectedListNote, List<GameEntry> NonConflicting, List<ImportConflict> Conflicts)> PrepareExcelImportAsync(string filePath)
+    public async Task<(int TargetListId, string DetectedListNote, List<GameEntry> NonConflicting, List<ImportConflict> Conflicts)> PrepareExcelImportAsync(string filePath, int? explicitTargetListId = null)
     {
-        var targetListId = SelectedSidebarList?.ListId ?? RawLists.FirstOrDefault()?.Id ?? 1;
+        var targetListId = explicitTargetListId ?? SelectedSidebarList?.ListId ?? RawLists.FirstOrDefault()?.Id ?? 1;
         var result = await _excelImporter.ImportAsync(filePath, targetListId);
         var existingInTarget = await _repository.GetGamesByListAsync(targetListId);
         var (nonConflicting, conflicts) = ImportConflictService.PartitionImport(existingInTarget, result.Entries);
@@ -845,6 +911,79 @@ public partial class MainViewModel : ObservableObject
 
     public List<GameEntry> GetDisplayedEntries() => DisplayedGames.Select(x => x.Entry).ToList();
 
+    public List<GameEntry> GetEntriesForList(int? listId)
+    {
+        var source = listId.HasValue
+            ? _allLibraryCache.Where(g => g.ListId == listId.Value)
+            : _allLibraryCache;
+        return GameSortingService.FilterAndSort(source, null, "全部平台", false, SelectedSortOption.Mode).ToList();
+    }
+
+    public async Task<int> ApplyBatchMatchProposalsAsync(IReadOnlyList<BatchMatchProposal> approvedProposals)
+    {
+        if (approvedProposals.Count == 0) return 0;
+
+        int applied = 0;
+        var coverTasks = new List<(GameEntry Entry, string CoverUrl)>();
+        var toUpdate = new List<GameEntry>();
+
+        foreach (var proposal in approvedProposals)
+        {
+            var current = await _repository.GetGameByIdAsync(proposal.GameId);
+            if (current is null) continue;
+
+            bool changed = false;
+            if (proposal.ApplyInfo && proposal.MatchedResult is not null)
+            {
+                LibraryMetadataMatcher.ApplyMatch(current, proposal.MatchedResult);
+                changed = true;
+            }
+            if (proposal.ApplyCover && !string.IsNullOrWhiteSpace(proposal.SuggestedCoverUrl))
+            {
+                current.CoverUrl = proposal.SuggestedCoverUrl;
+                coverTasks.Add((current, proposal.SuggestedCoverUrl));
+                changed = true;
+            }
+
+            if (changed)
+                toUpdate.Add(current);
+        }
+
+        if (coverTasks.Count > 0)
+        {
+            using var gate = new SemaphoreSlim(6);
+            var downloads = coverTasks.Select(async job =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    var localCover = await _coverCache.DownloadAndCacheAsync(job.CoverUrl);
+                    if (!string.IsNullOrWhiteSpace(localCover))
+                        job.Entry.LocalCoverPath = localCover;
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            });
+            await Task.WhenAll(downloads);
+        }
+
+        foreach (var entry in toUpdate)
+        {
+            await _repository.UpdateGameAsync(entry);
+            applied++;
+        }
+
+        if (applied > 0)
+        {
+            await ReloadAllAsync(IsDetailOpen ? SelectedGameItem?.Entry.Id : null, openDetail: IsDetailOpen);
+            StatusMessage = $"已应用批量匹配更新 {applied} 款游戏";
+        }
+
+        return applied;
+    }
+
     public async Task<int> ApplyAiAuditFixesAsync(IReadOnlyList<AiAuditIssue> approvedIssues)
     {
         foreach (var issue in approvedIssues)
@@ -885,8 +1024,144 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(DetailNumericScore));
     }
 
+    public async Task<(int Added, int Updated, int Skipped)> CommitSteamImportAsync(
+        int targetListId,
+        IReadOnlyList<(SteamLibraryGame Game, GameEntry? MatchedEntry)> selectedItems,
+        bool importPlaytime,
+        bool importAchievements,
+        bool updateExistingGames,
+        IProgress<string>? progress = null,
+        CancellationToken ct = default)
+    {
+        var existingById = (await _repository.GetGamesByListAsync(null, ct))
+            .ToDictionary(g => g.Id);
+        var toAdd = new List<GameEntry>();
+        var toUpdate = new List<GameEntry>();
+        int skipped = 0;
+
+        var coverJobs = new List<(GameEntry Entry, SteamLibraryGame Steam)>();
+
+        foreach (var (sg, matchedEntry) in selectedItems)
+        {
+            ct.ThrowIfCancellationRequested();
+            GameEntry? existing = matchedEntry is not null && existingById.TryGetValue(matchedEntry.Id, out var fresh)
+                ? fresh
+                : null;
+
+            if (existing is not null)
+            {
+                if (!updateExistingGames)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                bool changed = false;
+                if (!string.IsNullOrWhiteSpace(sg.AppId) && !string.Equals(existing.SteamAppId, sg.AppId, StringComparison.Ordinal))
+                {
+                    existing.SteamAppId = sg.AppId;
+                    changed = true;
+                }
+                if (importPlaytime && (sg.PlaytimeMinutes > 0 || !existing.PlaytimeHours.HasValue))
+                {
+                    existing.PlaytimeHours = sg.PlaytimeHours;
+                    changed = true;
+                }
+                if (importAchievements && sg.AchievementsTotal is > 0)
+                {
+                    existing.AchievementsUnlocked = sg.AchievementsUnlocked;
+                    existing.AchievementsTotal = sg.AchievementsTotal;
+                    changed = true;
+                }
+                if (string.IsNullOrWhiteSpace(existing.ExternalSource) && !string.IsNullOrWhiteSpace(sg.AppId))
+                {
+                    existing.ExternalSource = "Steam";
+                    existing.ExternalId = sg.AppId;
+                    changed = true;
+                }
+                if (string.IsNullOrWhiteSpace(existing.CoverUrl) && string.IsNullOrWhiteSpace(existing.LocalCoverPath))
+                {
+                    coverJobs.Add((existing, sg));
+                    changed = true;
+                }
+
+                if (changed) toUpdate.Add(existing);
+                else skipped++;
+            }
+            else
+            {
+                var entry = new GameEntry
+                {
+                    ListId = targetListId,
+                    Title = sg.DisplayTitle,
+                    EnglishTitle = sg.BestEnglishTitle,
+                    PlayedVersionTitle = sg.BestEnglishTitle,
+                    PlayedPlatforms = "PC",
+                    ExternalSource = "Steam",
+                    ExternalId = sg.AppId,
+                    ImportSource = "steam",
+                    SteamAppId = sg.AppId,
+                    PlaytimeHours = importPlaytime ? sg.PlaytimeHours : null,
+                    AchievementsUnlocked = importAchievements && sg.AchievementsTotal is > 0 ? sg.AchievementsUnlocked : null,
+                    AchievementsTotal = importAchievements && sg.AchievementsTotal is > 0 ? sg.AchievementsTotal : null
+                };
+                toAdd.Add(entry);
+                coverJobs.Add((entry, sg));
+            }
+        }
+
+        // Download & cache Steam vertical covers concurrently (fallback to header.jpg if 600x900 missing)
+        if (coverJobs.Count > 0)
+        {
+            using var gate = new SemaphoreSlim(6);
+            int done = 0;
+            var tasks = coverJobs.Select(async job =>
+            {
+                await gate.WaitAsync(ct);
+                try
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var local = await _coverCache.DownloadAndCacheAsync(job.Steam.VerticalCoverUrl, ct);
+                    if (!string.IsNullOrWhiteSpace(local))
+                    {
+                        job.Entry.CoverUrl = job.Steam.VerticalCoverUrl;
+                        job.Entry.LocalCoverPath = local;
+                    }
+                    else
+                    {
+                        var fallbackLocal = await _coverCache.DownloadAndCacheAsync(job.Steam.HeaderCoverUrl, ct);
+                        job.Entry.CoverUrl = job.Steam.HeaderCoverUrl;
+                        if (!string.IsNullOrWhiteSpace(fallbackLocal))
+                            job.Entry.LocalCoverPath = fallbackLocal;
+                    }
+
+                    var cur = Interlocked.Increment(ref done);
+                    progress?.Report($"正在缓存封面 ({cur}/{coverJobs.Count})：{job.Steam.Name}");
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            });
+            await Task.WhenAll(tasks);
+        }
+
+        progress?.Report("正在写入数据库...");
+        if (toAdd.Count > 0)
+            await _repository.BulkAddGamesAsync(toAdd, ct);
+        foreach (var entry in toUpdate)
+            await _repository.UpdateGameAsync(entry, ct);
+
+        await ReloadAllAsync(IsDetailOpen ? SelectedGameItem?.Entry.Id : null, openDetail: IsDetailOpen);
+        StatusMessage = $"Steam 导入完成：新增 {toAdd.Count} 款，同步更新 {toUpdate.Count} 款，跳过 {skipped} 款";
+        return (toAdd.Count, toUpdate.Count, skipped);
+    }
+
     public LibraryMetadataMatcher MetadataMatcher => _metadataMatcher;
+    public SteamLibraryImportService SteamImportService => _steamImportService;
     public AiGameAuditService AiAuditService => _aiAuditService;
+    public CoverCacheService CoverCache => _coverCache;
     public MetadataSearchCoordinator SearchCoordinator => _searchCoordinator;
     public JsonSettingsStore SettingsStore => _settingsStore;
+    public IReadOnlyList<GameEntry> AllLibraryEntries => _allLibraryCache;
 }

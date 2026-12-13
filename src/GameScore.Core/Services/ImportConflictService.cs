@@ -84,6 +84,11 @@ public static partial class ImportConflictService
             LocalCoverPath = string.IsNullOrWhiteSpace(imported.LocalCoverPath) ? existing.LocalCoverPath : imported.LocalCoverPath,
             ExternalSource = string.IsNullOrWhiteSpace(imported.ExternalSource) ? existing.ExternalSource : imported.ExternalSource,
             ExternalId = string.IsNullOrWhiteSpace(imported.ExternalId) ? existing.ExternalId : imported.ExternalId,
+            ImportSource = string.IsNullOrWhiteSpace(existing.ImportSource) ? imported.ImportSource : existing.ImportSource,
+            SteamAppId = string.IsNullOrWhiteSpace(existing.SteamAppId) ? imported.SteamAppId : existing.SteamAppId,
+            PlaytimeHours = imported.PlaytimeHours ?? existing.PlaytimeHours,
+            AchievementsUnlocked = imported.AchievementsUnlocked ?? existing.AchievementsUnlocked,
+            AchievementsTotal = imported.AchievementsTotal ?? existing.AchievementsTotal,
             CreatedAt = existing.CreatedAt,
             UpdatedAt = DateTime.UtcNow
         };

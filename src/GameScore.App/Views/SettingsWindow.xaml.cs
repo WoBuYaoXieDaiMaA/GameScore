@@ -195,7 +195,9 @@ public partial class SettingsWindow : Window
             IgdbClientSecret = ClientSecretBox.Text.Trim(),
             PreferredProvider = preferred,
             ViewMode = viewMode,
-            Theme = theme
+            Theme = theme,
+            SteamApiKey = _originalSettings.SteamApiKey,
+            SteamId = _originalSettings.SteamId
         });
         ThemeManager.ApplyTheme(theme);
         _saved = true;

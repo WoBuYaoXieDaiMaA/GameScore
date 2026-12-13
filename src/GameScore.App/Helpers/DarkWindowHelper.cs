@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 
@@ -12,23 +13,15 @@ public static class DarkWindowHelper
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwcpRound = 2;
 
-    private static BitmapFrame? _appIcon;
+    private static ImageSource? _darkThemeIcon;
+    private static ImageSource? _lightThemeIcon;
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
     public static void ApplyDarkChrome(Window window, bool resizable = true)
     {
-        try
-        {
-            _appIcon ??= BitmapFrame.Create(new Uri("pack://application:,,,/Assets/AppIcon.ico", UriKind.Absolute));
-            if (window.Icon is null)
-                window.Icon = _appIcon;
-        }
-        catch
-        {
-            // Ignore if icon resource unavailable in test harness
-        }
+        ApplyThemeWindowIcon(window);
 
         var chrome = new WindowChrome
         {
@@ -58,6 +51,7 @@ public static class DarkWindowHelper
 
     public static void UpdateDwmTheme(Window window)
     {
+        ApplyThemeWindowIcon(window);
         try
         {
             var hwnd = new WindowInteropHelper(window).Handle;
@@ -71,5 +65,42 @@ public static class DarkWindowHelper
         {
             // Safe fallback on older Windows versions
         }
+    }
+
+    private static void ApplyThemeWindowIcon(Window window)
+    {
+        try
+        {
+            window.Icon = ThemeManager.IsLightTheme
+                ? (_lightThemeIcon ??= RenderVectorGIcon(Colors.Black))
+                : (_darkThemeIcon ??= RenderVectorGIcon(Colors.White));
+        }
+        catch
+        {
+            // Ignore if graphics context unavailable
+        }
+    }
+
+    private static ImageSource RenderVectorGIcon(Color strokeColor)
+    {
+        const int sz = 64;
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            var geo = Geometry.Parse("M 18.0 6.0 A 8.5 8.5 0 1 0 20.5 12.0 L 12.8 12.0");
+            var pen = new Pen(new SolidColorBrush(strokeColor), 4.2)
+            {
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round,
+                LineJoin = PenLineJoin.Round
+            };
+            dc.PushTransform(new ScaleTransform(sz / 24.0, sz / 24.0));
+            dc.DrawGeometry(null, pen, geo);
+            dc.Pop();
+        }
+        var rtb = new RenderTargetBitmap(sz, sz, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(dv);
+        rtb.Freeze();
+        return rtb;
     }
 }

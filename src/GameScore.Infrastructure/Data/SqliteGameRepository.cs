@@ -23,6 +23,11 @@ public class SqliteGameRepository : IGameRepository
             await using var db = CreateContext();
             await db.Database.EnsureCreatedAsync(ct);
             await EnsureColumnExistsAsync(db, "GameEntries", "PlayedVersionTitle", "TEXT NOT NULL DEFAULT ''", ct);
+            await EnsureColumnExistsAsync(db, "GameEntries", "ImportSource", "TEXT NOT NULL DEFAULT ''", ct);
+            await EnsureColumnExistsAsync(db, "GameEntries", "SteamAppId", "TEXT NOT NULL DEFAULT ''", ct);
+            await EnsureColumnExistsAsync(db, "GameEntries", "PlaytimeHours", "REAL NULL", ct);
+            await EnsureColumnExistsAsync(db, "GameEntries", "AchievementsUnlocked", "INTEGER NULL", ct);
+            await EnsureColumnExistsAsync(db, "GameEntries", "AchievementsTotal", "INTEGER NULL", ct);
             await EnsureColumnExistsAsync(db, "GameLists", "IsPinned", "INTEGER NOT NULL DEFAULT 0", ct);
 
             // Auto-heal any corrupted 0 / out-of-range years from earlier runs
@@ -143,6 +148,11 @@ public class SqliteGameRepository : IGameRepository
         existing.LocalCoverPath = entry.LocalCoverPath;
         existing.ExternalSource = entry.ExternalSource;
         existing.ExternalId = entry.ExternalId;
+        existing.ImportSource = entry.ImportSource;
+        existing.SteamAppId = entry.SteamAppId;
+        existing.PlaytimeHours = entry.PlaytimeHours;
+        existing.AchievementsUnlocked = entry.AchievementsUnlocked;
+        existing.AchievementsTotal = entry.AchievementsTotal;
         existing.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(ct);

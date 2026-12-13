@@ -605,6 +605,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -613,10 +614,14 @@
                         <Border x:Name="Box" Width="16" Height="16" CornerRadius="4"
                                 Background="{DynamicResource BgInputBrush}"
                                 BorderBrush="{DynamicResource BorderBrushDark}"
-                                BorderThickness="1" VerticalAlignment="Center">
+                                BorderThickness="1" VerticalAlignment="Center"
+                                SnapsToDevicePixels="True">
                             <Path x:Name="CheckMark" Visibility="Collapsed"
+                                  Width="9.5" Height="7.5" Stretch="Uniform"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Stroke="White" StrokeThickness="2"
-                                  Data="M 3 8 L 6.5 11.5 L 13 4.5"/>
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M 1 4.5 L 4 7.5 L 10 1.5"/>
                         </Border>
                         <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -629,6 +634,9 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.48"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

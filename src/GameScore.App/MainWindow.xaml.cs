@@ -130,6 +130,10 @@ public partial class MainWindow : Window
         {
             AnimateDetailContentSwitch();
         }
+        else if (e.PropertyName == nameof(MainViewModel.IsLongReviewExpanded))
+        {
+            AnimateLongReviewOverlay(_vm.IsLongReviewExpanded);
+        }
     }
 
     private void OnGameItemPreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -187,12 +191,51 @@ public partial class MainWindow : Window
         DetailSlideTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, new DoubleAnimation(10, 0, duration) { EasingFunction = ease });
     }
 
+    private void AnimateLongReviewOverlay(bool open)
+    {
+        var ease = new CubicEase { EasingMode = open ? EasingMode.EaseOut : EasingMode.EaseInOut };
+        var duration = TimeSpan.FromMilliseconds(open ? 210 : 160);
+
+        if (open)
+        {
+            LongReviewOverlay.Visibility = Visibility.Visible;
+            LongReviewOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, duration) { EasingFunction = ease });
+            LongReviewOverlayTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(14, 0, duration) { EasingFunction = ease });
+
+            Dispatcher.InvokeAsync(() =>
+            {
+                ExpandedLongReviewEditor.FocusEditor(moveCaretToEnd: true);
+            }, DispatcherPriority.Input);
+        }
+        else
+        {
+            var fadeOut = new DoubleAnimation(0.0, duration) { EasingFunction = ease };
+            var slideDown = new DoubleAnimation(14, duration) { EasingFunction = ease };
+            fadeOut.Completed += (_, _) =>
+            {
+                if (!_vm.IsLongReviewExpanded)
+                    LongReviewOverlay.Visibility = Visibility.Collapsed;
+            };
+            LongReviewOverlay.BeginAnimation(OpacityProperty, fadeOut);
+            LongReviewOverlayTransform.BeginAnimation(TranslateTransform.YProperty, slideDown);
+        }
+    }
+
     private void OnLogoClick(object sender, MouseButtonEventArgs e)
     {
         // Clicking the G logo jumps to "全部游戏"
         var allItem = _vm.SidebarLists.FirstOrDefault(x => x.IsAllView);
         if (allItem is not null)
             _vm.SelectedSidebarList = allItem;
+    }
+
+    private async void OnOpenImportClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ImportWindow(_vm) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.PendingBatchMatchEntries is { Count: > 0 } entriesToMatch)
+        {
+            await RunBatchMatchForGamesAsync(entriesToMatch);
+        }
     }
 
     private void OnExportMenuClick(object sender, RoutedEventArgs e)
@@ -221,93 +264,6 @@ public partial class MainWindow : Window
                 searchVm.InputScore,
                 searchVm.InputPlayedPlatforms,
                 searchVm.InputShortReview);
-        }
-    }
-
-    private async void OnImportExcelClick(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog
-        {
-            Title = "选择要导入的游戏评分表格",
-            Filter = "Excel 文件 (*.xlsx;*.xlsm)|*.xlsx;*.xlsm|所有文件 (*.*)|*.*"
-        };
-
-        if (dlg.ShowDialog(this) != true) return;
-
-        try
-        {
-            var (targetListId, detectedNote, nonConflicting, conflicts) = await _vm.PrepareExcelImportAsync(dlg.FileName);
-
-            var entriesToAdd = new List<GameEntry>(nonConflicting);
-            var entriesToOverwrite = new List<GameEntry>();
-            int skipped = 0;
-
-            ConflictResolutionAction? batchAction = null;
-
-            for (int i = 0; i < conflicts.Count; i++)
-            {
-                var conflict = conflicts[i];
-                ConflictResolutionAction action;
-
-                if (batchAction.HasValue)
-                {
-                    action = batchAction.Value;
-                }
-                else
-                {
-                    var conflictDlg = new ImportConflictWindow(conflict.Existing, conflict.Imported, i + 1, conflicts.Count)
-                    {
-                        Owner = this
-                    };
-
-                    if (conflictDlg.ShowDialog() != true)
-                    {
-                        _vm.StatusMessage = "已取消导入。";
-                        return;
-                    }
-
-                    action = conflictDlg.ChosenAction;
-                    if (conflictDlg.ApplyToAll)
-                        batchAction = action;
-                }
-
-                switch (action)
-                {
-                    case ConflictResolutionAction.KeepExisting:
-                        skipped++;
-                        break;
-                    case ConflictResolutionAction.OverwriteWithImported:
-                        entriesToOverwrite.Add(ImportConflictService.BuildOverwrittenEntry(conflict.Existing, conflict.Imported));
-                        break;
-                    case ConflictResolutionAction.KeepBoth:
-                        entriesToAdd.Add(conflict.Imported);
-                        break;
-                }
-            }
-
-            var (added, overwritten, skippedCount, affectedEntries) = await _vm.CommitExcelImportAsync(
-                targetListId, detectedNote, entriesToAdd, entriesToOverwrite, skipped);
-
-            if (affectedEntries.Count > 0)
-            {
-                var ask = DarkMessageDialog.Confirm(this,
-                    "导入完成",
-                    $"导入完成：新增 {added} 款，覆盖 {overwritten} 款，跳过 {skippedCount} 款。\n\n是否立即自动检测并匹配全网游戏库（替换为正式游戏名、封面与最早发售信息）？",
-                    DarkDialogKind.Question, isDanger: false, confirmText: "立即匹配", cancelText: "暂不匹配");
-
-                if (ask)
-                {
-                    await _vm.BatchMatchGamesAsync(affectedEntries);
-                }
-            }
-            else
-            {
-                DarkMessageDialog.ShowInfo(this, "导入完成", $"导入完成：新增 0 款，覆盖 0 款，跳过 {skippedCount} 款重复游戏。");
-            }
-        }
-        catch (Exception ex)
-        {
-            DarkMessageDialog.ShowError(this, "导入出错", $"导入失败：\n{ex.Message}");
         }
     }
 
@@ -375,21 +331,44 @@ public partial class MainWindow : Window
 
     private void OnSidebarListContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        if (sender is ListBoxItem { DataContext: SidebarListItem item })
+        if (sender is ListBoxItem { DataContext: SidebarListItem item } &&
+            Resources["SidebarListContextMenu"] is ContextMenu menu &&
+            menu.Items.Count >= 4)
         {
-            if (item.IsAllView)
-            {
-                e.Handled = true;
-                return;
-            }
-
-            if (Resources["SidebarListContextMenu"] is ContextMenu menu &&
-                menu.Items.Count > 0 &&
-                menu.Items[0] is MenuItem pinMenu)
+            var manageVis = item.IsAllView ? Visibility.Collapsed : Visibility.Visible;
+            if (menu.Items[1] is MenuItem pinMenu)
             {
                 pinMenu.Header = item.IsPinned ? "取消置顶" : "置顶";
+                pinMenu.Visibility = manageVis;
             }
+            if (menu.Items[2] is MenuItem renameMenu)
+                renameMenu.Visibility = manageVis;
+            if (menu.Items[3] is MenuItem deleteMenu)
+                deleteMenu.Visibility = manageVis;
         }
+    }
+
+    private void OnShareListContextClick(object sender, RoutedEventArgs e)
+    {
+        var item = GetContextSidebarItem(sender);
+        if (item is null) return;
+
+        bool isSameList = item.ListId == _vm.SelectedSidebarList?.ListId;
+        var targets = isSameList && _vm.IsSelectionMode && _vm.CheckedCount > 0
+            ? _vm.GetCheckedEntries()
+            : (isSameList ? _vm.GetDisplayedEntries() : _vm.GetEntriesForList(item.ListId));
+
+        if (targets.Count == 0)
+        {
+            DarkMessageDialog.ShowWarning(this, "提示", $"榜单「{item.Name}」当前没有可分享的游戏。");
+            return;
+        }
+
+        var dlg = new ShareCardWindow(targets, _vm.CoverCache, item.Name, item.Description, isSingleGameMode: false)
+        {
+            Owner = this
+        };
+        dlg.ShowDialog();
     }
 
     private static SidebarListItem? GetContextSidebarItem(object sender)
@@ -517,6 +496,11 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnBatchMatchClick(object sender, RoutedEventArgs e)
+    {
+        await RunBatchMatchForGamesAsync(_vm.GetDisplayedEntries());
+    }
+
     private async void OnMatchSelectedGamesClick(object sender, RoutedEventArgs e)
     {
         if (_vm.CheckedCount <= 0)
@@ -525,7 +509,25 @@ public partial class MainWindow : Window
             return;
         }
 
-        await _vm.MatchCheckedGamesAsync();
+        var selected = _vm.GetCheckedEntries();
+        _vm.ToggleSelectionModeCommand.Execute(null);
+        await RunBatchMatchForGamesAsync(selected);
+    }
+
+    private async Task RunBatchMatchForGamesAsync(List<GameEntry> targets)
+    {
+        if (targets.Count == 0)
+        {
+            DarkMessageDialog.ShowWarning(this, "提示", "当前没有可匹配的游戏。");
+            return;
+        }
+
+        var dlg = new BatchMatchWindow(_vm.MetadataMatcher, targets, _vm.SettingsStore) { Owner = this };
+        if (dlg.ShowDialog() == true && dlg.ApprovedProposals.Count > 0)
+        {
+            var count = await _vm.ApplyBatchMatchProposalsAsync(dlg.ApprovedProposals);
+            DarkMessageDialog.ShowInfo(this, "匹配完成", $"已成功应用 {count} 款游戏的匹配结果！");
+        }
     }
 
     private async void OnRematchInfoClick(object sender, RoutedEventArgs e)
@@ -595,6 +597,19 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(chosenCover))
                 await _vm.ApplyManualCoverMatchAsync(chosenCover);
         }
+    }
+
+    private void OnShareSelectedGameClick(object sender, RoutedEventArgs e)
+    {
+        var entry = _vm.SelectedGameItem?.Entry;
+        if (entry is null) return;
+
+        var listName = _vm.DetailListName;
+        var dlg = new ShareCardWindow(new[] { entry }, _vm.CoverCache, listName, string.Empty, isSingleGameMode: true)
+        {
+            Owner = this
+        };
+        dlg.ShowDialog();
     }
 
     private async void OnDeleteGameClick(object sender, RoutedEventArgs e)

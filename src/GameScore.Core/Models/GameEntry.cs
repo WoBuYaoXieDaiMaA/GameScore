@@ -31,6 +31,12 @@ public class GameEntry
 
     public string ExternalSource { get; set; } = string.Empty;
     public string ExternalId { get; set; } = string.Empty;
+    public string ImportSource { get; set; } = string.Empty;
+    public string SteamAppId { get; set; } = string.Empty;
+
+    public double? PlaytimeHours { get; set; }
+    public int? AchievementsUnlocked { get; set; }
+    public int? AchievementsTotal { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
@@ -85,6 +91,64 @@ public class GameEntry
             if (string.IsNullOrWhiteSpace(origin)) return Notes;
             return $"{Notes}, {origin}";
         }
+    }
+
+    public string PlaytimeDisplay
+    {
+        get
+        {
+            if (!PlaytimeHours.HasValue || PlaytimeHours.Value < 0)
+                return string.Empty;
+            var hours = PlaytimeHours.Value;
+            if (hours == 0)
+                return "0 小时";
+            if (hours < 1.0)
+                return $"{Math.Max(1, (int)Math.Round(hours * 60.0))} 分钟";
+            return $"{hours.ToString("0.#", CultureInfo.InvariantCulture)} 小时";
+        }
+    }
+
+    public string AchievementsDisplay
+    {
+        get
+        {
+            if (!AchievementsTotal.HasValue || AchievementsTotal.Value <= 0)
+                return string.Empty;
+            var total = AchievementsTotal.Value;
+            var unlocked = Math.Clamp(AchievementsUnlocked ?? 0, 0, total);
+            var pct = (int)Math.Round(unlocked * 100.0 / total);
+            return $"{unlocked} / {total} ({pct}%)";
+        }
+    }
+
+    public bool IsAllAchievementsUnlocked =>
+        AchievementsTotal is > 0 && AchievementsUnlocked >= AchievementsTotal;
+
+    public bool HasPlaytimeOrAchievements =>
+        !string.IsNullOrEmpty(PlaytimeDisplay) || !string.IsNullOrEmpty(AchievementsDisplay);
+
+    public string ImportSourceDisplay => (ImportSource ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "steam" => "steam",
+        "网络" or "online" or "web" => "网络",
+        _ => "本地"
+    };
+
+    public static (int? Unlocked, int? Total) ParseAchievementsText(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return (null, null);
+        var s = input.Trim();
+        var parenIdx = s.IndexOf('(');
+        if (parenIdx > 0) s = s[..parenIdx].Trim();
+        var parts = s.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 2
+            && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var u)
+            && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var t)
+            && u >= 0 && t > 0)
+        {
+            return (Math.Min(u, t), t);
+        }
+        return (null, null);
     }
 
     private static string FormatScore(double value)

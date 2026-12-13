@@ -21,7 +21,7 @@ public static class LibraryExportService
     public static async Task ExportToCsvAsync(string filePath, IEnumerable<GameEntry> games, CancellationToken ct = default)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("游戏名,游玩版本正式名称,游玩年份,分数,游玩平台,首发平台,首发年份,备注,英文原名,短评,长评");
+        sb.AppendLine("游戏名,游玩版本正式名称,游玩年份,分数,游玩平台,游玩时长(小时),成就进度,首发平台,首发年份,备注,英文原名,短评,长评");
         foreach (var g in games)
         {
             sb.AppendLine(string.Join(",",
@@ -30,12 +30,14 @@ public static class LibraryExportService
                 EscapeCsv(g.PlayedVersionYear?.ToString() ?? string.Empty),
                 EscapeCsv(g.DisplayScore),
                 EscapeCsv(g.PlayedPlatforms),
+                EscapeCsv(g.PlaytimeHours?.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty),
+                EscapeCsv(g.AchievementsDisplay),
                 EscapeCsv(g.OriginalPlatforms),
                 EscapeCsv(g.OriginalReleaseYear?.ToString() ?? string.Empty),
                 EscapeCsv(g.Notes),
                 EscapeCsv(g.EnglishTitle),
                 EscapeCsv(g.ShortReview),
-                EscapeCsv(g.LongReview)));
+                EscapeCsv(GameScore.Core.Services.RichReviewSerializer.ExtractPlainText(g.LongReview))));
         }
 
         await File.WriteAllTextAsync(filePath, sb.ToString(), new UTF8Encoding(true), ct);

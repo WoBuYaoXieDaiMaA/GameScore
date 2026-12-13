@@ -15,4 +15,8 @@ public class AppSettings
     public string AiModel { get; set; } = "deepseek-flash";
     public string AiThinkingEffort { get; set; } = "Low";
     public bool UseAiForMatching { get; set; }
+
+    // Steam Library Import credentials (saved locally in Data/settings.json)
+    public string SteamApiKey { get; set; } = string.Empty;
+    public string SteamId { get; set; } = string.Empty;
 }

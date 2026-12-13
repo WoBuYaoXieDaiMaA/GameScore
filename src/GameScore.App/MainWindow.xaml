@@ -10,10 +10,35 @@
 
     <Window.Resources>
         <ContextMenu x:Key="SidebarListContextMenu">
+            <MenuItem Header="分享" Click="OnShareListContextClick"/>
             <MenuItem Header="置顶" Click="OnPinListContextClick"/>
             <MenuItem Header="重命名" Click="OnRenameListContextClick"/>
             <MenuItem Header="删除榜单" Foreground="{DynamicResource DangerFgBrush}" Click="OnDeleteListContextClick"/>
         </ContextMenu>
+
+        <Style x:Key="ImportSourceBadgeBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BgInputBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ImportSourceDisplay}" Value="steam">
+                    <Setter Property="Background" Value="{DynamicResource AccentSoftBgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ImportSourceDisplay}" Value="网络">
+                    <Setter Property="Background" Value="{DynamicResource SuccessSoftBgBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ImportSourceBadgeTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ImportSourceDisplay}" Value="steam">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentSoftFgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ImportSourceDisplay}" Value="网络">
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessFgBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
 
     <Border BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1" Background="{DynamicResource BgPrimaryBrush}">
@@ -131,9 +156,9 @@
 
                 <!-- Bottom Rail Actions: Import / Export / Settings -->
                 <StackPanel Grid.Row="3" HorizontalAlignment="Center" Margin="0,12,0,0">
-                    <!-- Import -->
-                    <Button Style="{StaticResource RailIconButtonStyle}" Margin="0,0,0,6"
-                            ToolTip="导入 Excel" Click="OnImportExcelClick">
+                    <!-- Import (opens unified Excel / Steam import center) -->
+                    <Button x:Name="ImportRailButton" Style="{StaticResource RailIconButtonStyle}" Margin="0,0,0,6"
+                            ToolTip="导入游戏" Click="OnOpenImportClick">
                         <Path Width="18" Height="18" Stretch="Uniform"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
@@ -241,7 +266,7 @@
                     <!-- Batch Match -->
                     <views:ExpandableIconButton Style="{StaticResource ExpandableIconButtonStyle}"
                                                 LabelText="批量匹配" Margin="0,0,6,0"
-                                                Command="{Binding BatchMatchGamesCommand}">
+                                                Click="OnBatchMatchClick">
                         <Path Width="15" Height="15" Stretch="Uniform"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -452,13 +477,22 @@
                             <Setter Property="Margin" Value="0,0,0,6"/>
                             <Setter Property="Padding" Value="0"/>
                             <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Border x:Name="Card" Background="{DynamicResource BgSecondaryBrush}"
                                                 BorderBrush="{DynamicResource BorderBrushDark}" BorderThickness="1"
-                                                CornerRadius="8" Padding="12,10">
-                                            <ContentPresenter/>
+                                                CornerRadius="8">
+                                            <Grid>
+                                                <ContentPresenter Margin="12,11,12,10"/>
+                                                <Border HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                        CornerRadius="7,0,7,0" Padding="6,1"
+                                                        Style="{StaticResource ImportSourceBadgeBorderStyle}">
+                                                    <TextBlock Text="{Binding ImportSourceDisplay}" FontSize="9.5" FontWeight="SemiBold"
+                                                               Style="{StaticResource ImportSourceBadgeTextStyle}"/>
+                                                </Border>
+                                            </Grid>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
@@ -545,6 +579,7 @@
                             <Setter Property="Margin" Value="0,0,12,12"/>
                             <Setter Property="Padding" Value="0"/>
                             <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
@@ -601,12 +636,30 @@
                                         </Border.Background>
                                     </Border>
 
-                                    <!-- Top-left: CheckBox in SelectionMode OR Rank badge -->
-                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7"
-                                            Background="#CC0F141C" CornerRadius="4" Padding="6,2"
-                                            Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVis}}">
-                                        <TextBlock Text="{Binding RankDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0"/>
-                                    </Border>
+                                    <!-- Top-left: CheckBox in SelectionMode OR Import Source + Rank badge -->
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7"
+                                                Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVis}}">
+                                        <Border Background="#CC0F141C" CornerRadius="4" Padding="5,2" Margin="0,0,4,0">
+                                            <TextBlock Text="{Binding ImportSourceDisplay}" FontSize="10" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#CBD5E1"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ImportSourceDisplay}" Value="steam">
+                                                                <Setter Property="Foreground" Value="#7FB0FF"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding ImportSourceDisplay}" Value="网络">
+                                                                <Setter Property="Foreground" Value="#4AD295"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <Border Background="#CC0F141C" CornerRadius="4" Padding="6,2">
+                                            <TextBlock Text="{Binding RankDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                                        </Border>
+                                    </StackPanel>
                                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7"
                                             Background="#DD0F141C" CornerRadius="5" Padding="4"
                                             Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
@@ -651,6 +704,7 @@
                             <Setter Property="Margin" Value="0,0,0,2"/>
                             <Setter Property="Padding" Value="0"/>
                             <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
@@ -678,6 +732,7 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="46"/>
                                     <ColumnDefinition Width="38"/>
                                     <ColumnDefinition Width="42"/>
                                     <ColumnDefinition Width="1.2*"/>
@@ -688,14 +743,20 @@
                                 <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,8,0" VerticalAlignment="Center"
                                           Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
 
-                                <TextBlock Grid.Column="1" Text="{Binding RankDisplay}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="2" Text="{Binding DisplayScore}" FontSize="13" FontWeight="Bold"
+                                <Border Grid.Column="1" CornerRadius="4" Padding="5,1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        Style="{StaticResource ImportSourceBadgeBorderStyle}">
+                                    <TextBlock Text="{Binding ImportSourceDisplay}" FontSize="10" FontWeight="SemiBold"
+                                               Style="{StaticResource ImportSourceBadgeTextStyle}"/>
+                                </Border>
+
+                                <TextBlock Grid.Column="2" Text="{Binding RankDisplay}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="3" Text="{Binding DisplayScore}" FontSize="13" FontWeight="Bold"
                                            Foreground="{Binding Score, Converter={StaticResource ScoreToBrush}}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="3" Text="{Binding DisplayTitle}" FontSize="13" FontWeight="SemiBold"
+                                <TextBlock Grid.Column="4" Text="{Binding DisplayTitle}" FontSize="13" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                <TextBlock Grid.Column="4" Text="{Binding EnglishTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                <TextBlock Grid.Column="5" Text="{Binding EnglishTitle}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                <TextBlock Grid.Column="5" Text="{Binding PlayedPlatforms}" FontSize="11.5" FontWeight="SemiBold"
+                                <TextBlock Grid.Column="6" Text="{Binding PlayedPlatforms}" FontSize="11.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
                                            HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding PlayedPlatforms}"/>
@@ -904,6 +965,44 @@
                                         </Border>
                                     </Grid>
 
+                                    <!-- Playtime & Achievements Stats (shown when present) -->
+                                    <Grid Margin="0,0,0,8" Visibility="{Binding DetailHasPlaytimeOrAchievements, Converter={StaticResource BoolToVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="12,10">
+                                            <StackPanel>
+                                                <TextBlock Text="游玩时长" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <TextBlock Text="{Binding DetailPlaytimeDisplay}" FontSize="13.5" FontWeight="SemiBold" Margin="0,3,0,0"
+                                                           Visibility="{Binding DetailPlaytimeDisplay, Converter={StaticResource NullToVis}}"/>
+                                                <TextBlock Text="—" FontSize="13.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"
+                                                           Visibility="{Binding DetailPlaytimeDisplay, Converter={StaticResource InverseNullToVis}}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="12,10">
+                                            <StackPanel>
+                                                <TextBlock Text="成就进度" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <TextBlock Text="{Binding DetailAchievementsDisplay}" FontSize="13.5" FontWeight="SemiBold" Margin="0,3,0,0"
+                                                           Visibility="{Binding DetailAchievementsDisplay, Converter={StaticResource NullToVis}}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding DetailIsAllAchievementsUnlocked}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource GoldBrush}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="—" FontSize="13.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"
+                                                           Visibility="{Binding DetailAchievementsDisplay, Converter={StaticResource InverseNullToVis}}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
                                     <Border Background="{DynamicResource BgInputBrush}" CornerRadius="8" Padding="12,10"
                                             Visibility="{Binding EditNotes, Converter={StaticResource NullToVis}}">
                                         <StackPanel>
@@ -976,6 +1075,34 @@
                                     <TextBlock Text="原版名称" Style="{StaticResource FieldLabelStyle}"/>
                                     <TextBox Text="{Binding EditOriginalTitle, UpdateSourceTrigger=PropertyChanged}"/>
 
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="游玩时长" Style="{StaticResource FieldLabelStyle}"/>
+                                            <Grid>
+                                                <TextBox Text="{Binding EditPlaytimeHours, UpdateSourceTrigger=PropertyChanged}"
+                                                         helpers:WatermarkHelper.Placeholder="{Binding ElementName=EditPlaytimeHint}"/>
+                                                <TextBlock x:Name="EditPlaytimeHint" Text="小时，如 42.5"
+                                                           Foreground="{DynamicResource TextMutedBrush}" FontSize="12"
+                                                           Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                            </Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="成就进度" Style="{StaticResource FieldLabelStyle}"/>
+                                            <Grid>
+                                                <TextBox Text="{Binding EditAchievementsText, UpdateSourceTrigger=PropertyChanged}"
+                                                         helpers:WatermarkHelper.Placeholder="{Binding ElementName=EditAchHint}"/>
+                                                <TextBlock x:Name="EditAchHint" Text="如 28/42"
+                                                           Foreground="{DynamicResource TextMutedBrush}" FontSize="12"
+                                                           Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Grid>
+
                                     <TextBlock Text="其他备注" Style="{StaticResource FieldLabelStyle}"/>
                                     <TextBox Text="{Binding EditNotes, UpdateSourceTrigger=PropertyChanged}"/>
                                 </StackPanel>
@@ -1010,32 +1137,51 @@
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <TextBox Grid.Row="0" Text="{Binding EditLongReview, UpdateSourceTrigger=PropertyChanged}"
-                                     helpers:WatermarkHelper.Placeholder="{Binding ElementName=LongReviewHint}"
-                                     AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                     FontSize="13.5" Padding="10"/>
-                            <TextBlock x:Name="LongReviewHint" Grid.Row="0" Text="写下深度长评（支持自由排版 / Markdown）..."
-                                       Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False"
-                                       Margin="12,11,0,0" VerticalAlignment="Top"/>
-                            <Button Grid.Row="1" Content="保存长评" Style="{StaticResource MinimalPrimaryPillStyle}"
-                                    HorizontalAlignment="Right" Margin="0,8,0,0" Padding="14,5" FontSize="12"
-                                    Command="{Binding SaveSelectedGameCommand}"/>
+                            <views:RichLongReviewEditor x:Name="DetailLongReviewEditor" Grid.Row="0"
+                                                        DocumentContent="{Binding EditLongReview, Mode=TwoWay}"
+                                                        EditorPadding="10,8"
+                                                        Placeholder="写下深度长评..."
+                                                        SaveCommand="{Binding SaveSelectedGameCommand}"/>
+                            <DockPanel Grid.Row="1" Margin="0,8,0,0" LastChildFill="False">
+                                <views:ExpandableIconButton DockPanel.Dock="Left"
+                                                            Style="{StaticResource ExpandableIconButtonStyle}"
+                                                            Height="32" LabelText="放大编辑"
+                                                            Command="{Binding ToggleLongReviewExpandedCommand}">
+                                    <Path Width="14" Height="14" Stretch="Uniform"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Data="M 14 3 L 21 3 L 21 10 M 21 3 L 13.5 10.5 M 10 21 L 3 21 L 3 14 M 3 21 L 10.5 13.5"/>
+                                </views:ExpandableIconButton>
+
+                                <Button DockPanel.Dock="Right" Content="保存长评" Style="{StaticResource MinimalPrimaryPillStyle}"
+                                        VerticalAlignment="Center" Padding="14,5" FontSize="12"
+                                        Command="{Binding SaveSelectedGameCommand}"/>
+                            </DockPanel>
                         </Grid>
                     </TabItem>
                 </TabControl>
 
                 <!-- BOTTOM ACTION FOOTER: Unified Animated Expandable Icon Buttons -->
                 <DockPanel Grid.Row="3" Margin="0,12,0,0" LastChildFill="False">
-                    <views:ExpandableIconButton DockPanel.Dock="Left"
-                                                Style="{StaticResource ExpandableDangerIconButtonStyle}"
-                                                LabelText="删除"
-                                                Click="OnDeleteGameClick">
-                        <Path Width="15" Height="15" Stretch="Uniform"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                              Data="M 3 6 L 17 6 M 8 6 L 8 4 C 8 3.4 8.4 3 9 3 L 11 3 C 11.6 3 12 3.4 12 4 L 12 6 M 5 6 L 6 17 C 6 17.6 6.4 18 7 18 L 13 18 C 13.6 18 14 17.6 14 17 L 15 6"/>
-                    </views:ExpandableIconButton>
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <views:ExpandableIconButton Style="{StaticResource ExpandableDangerIconButtonStyle}"
+                                                    LabelText="删除" Margin="0,0,6,0"
+                                                    Click="OnDeleteGameClick">
+                            <Path Width="15" Height="15" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M 3 6 L 17 6 M 8 6 L 8 4 C 8 3.4 8.4 3 9 3 L 11 3 C 11.6 3 12 3.4 12 4 L 12 6 M 5 6 L 6 17 C 6 17.6 6.4 18 7 18 L 13 18 C 13.6 18 14 17.6 14 17 L 15 6"/>
+                        </views:ExpandableIconButton>
+
+                        <views:ExpandableIconButton Style="{StaticResource ExpandableIconButtonStyle}"
+                                                    LabelText="分享卡片"
+                                                    Click="OnShareSelectedGameClick">
+                            <Path Width="15" Height="15" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M 10 13 L 10 3 M 6 6.5 L 10 2.5 L 14 6.5 M 4 11 L 4 16 C 4 16.8 4.7 17.5 5.5 17.5 L 14.5 17.5 C 15.3 17.5 16 16.8 16 16 L 16 11"/>
+                        </views:ExpandableIconButton>
+                    </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <!-- Match Info (Top-left text doc + circular refresh arrow) -->
@@ -1110,6 +1256,93 @@
                     </StackPanel>
                 </DockPanel>
                 </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 4. EXPANDED FULL-WORKSPACE LONG REVIEW OVERLAY (Covers Main Area Only, Excludes Left Sidebar) -->
+        <Border x:Name="LongReviewOverlay"
+                Grid.Column="0" Grid.ColumnSpan="2"
+                Background="{DynamicResource BgPrimaryBrush}"
+                Padding="24,6,24,18"
+                Visibility="Collapsed" Opacity="0">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="LongReviewOverlayTransform" Y="14"/>
+            </Border.RenderTransform>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Expanded Editor Header -->
+                <Grid Grid.Row="0" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <Border Width="34" Height="46" CornerRadius="6" Margin="0,0,12,0"
+                                Background="{DynamicResource BgCardBrush}" ClipToBounds="True"
+                                Visibility="{Binding EditCoverDisplay, Converter={StaticResource NullToVis}}">
+                            <Image Source="{Binding EditCoverDisplay, Converter={StaticResource CoverToImg}}"
+                                   Stretch="UniformToFill"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding EditTitle}" FontSize="18" FontWeight="Bold"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="460" VerticalAlignment="Center"/>
+                                <Border Background="{DynamicResource AccentSoftBgBrush}" CornerRadius="8"
+                                        Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="长评" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentSoftFgBrush}"/>
+                                </Border>
+                                <Border Background="{DynamicResource BgCardBrush}" CornerRadius="8"
+                                        Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding LongReviewCharCountText}" FontSize="11"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding EditEnglishTitle}" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="520" Margin="0,2,0,0"
+                                       Visibility="{Binding EditEnglishTitle, Converter={StaticResource NullToVis}}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="保存长评" Style="{StaticResource MinimalPrimaryPillStyle}"
+                                Padding="16,7" FontSize="12.5" Margin="0,0,8,0"
+                                Command="{Binding SaveSelectedGameCommand}"/>
+
+                        <views:ExpandableIconButton Style="{StaticResource ExpandableIconButtonStyle}"
+                                                    LabelText="收起"
+                                                    Command="{Binding CollapseLongReviewCommand}"
+                                                    ToolTip="退出放大编辑 (Esc)">
+                            <Path Width="15" Height="15" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M 4 14 L 10 14 L 10 20 M 10 14 L 3 21 M 20 10 L 14 10 L 14 4 M 14 10 L 21 3"/>
+                        </views:ExpandableIconButton>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Full-Workspace Rich Long Review Editor -->
+                <views:RichLongReviewEditor x:Name="ExpandedLongReviewEditor" Grid.Row="1"
+                                            DocumentContent="{Binding EditLongReview, Mode=TwoWay}"
+                                            EditorPadding="20,16"
+                                            Placeholder="写下深度长评..."
+                                            SaveCommand="{Binding SaveSelectedGameCommand}"
+                                            EscapeCommand="{Binding CollapseLongReviewCommand}"/>
+
+                <!-- Subtle Shortcut Hint & Save Feedback -->
+                <DockPanel Grid.Row="2" Margin="2,10,2,0" LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left" Text="Ctrl+B 加粗 · Ctrl+I 斜体 · Ctrl+U 下划线 · Ctrl+S 保存 · Esc 退出放大"
+                               FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding StatusMessage}"
+                               FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </DockPanel>
             </Grid>
         </Border>
             </Grid>

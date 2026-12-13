@@ -9,6 +9,48 @@ public record MatchProgress(int Current, int Total, string CurrentTitle, int Mat
 
 public record BatchMatchSummary(int Total, int Matched, int Skipped, string ProviderName);
 
+public sealed class BatchMatchProposal
+{
+    public int GameId { get; init; }
+    public required GameEntry OriginalEntry { get; init; }
+    public ExternalGameSearchResult? MatchedResult { get; init; }
+    public string ProviderName { get; init; } = string.Empty;
+    public bool ApplyInfo { get; init; }
+    public bool ApplyCover { get; init; }
+    public string CurrentCoverPath { get; init; } = string.Empty;
+    public string SuggestedCoverUrl { get; init; } = string.Empty;
+    public string DiffSummary { get; init; } = string.Empty;
+
+    public bool HasCoverDiff => ApplyCover && !string.IsNullOrWhiteSpace(SuggestedCoverUrl);
+
+    public string BadgeText => (ApplyInfo, HasCoverDiff) switch
+    {
+        (true, true) => "信息 + 封面",
+        (true, false) => "仅信息",
+        (false, true) => "仅封面",
+        _ => "无变更"
+    };
+}
+
+public sealed record BatchMatchPreviewProgress(
+    int Completed,
+    int Total,
+    string CurrentTitle,
+    int MatchedCount,
+    int UnchangedCount,
+    int SkippedCount,
+    BatchMatchProposal? NewProposal);
+
+public sealed record BatchMatchPreviewResult(
+    int Completed,
+    int Total,
+    int Matched,
+    int Unchanged,
+    int Skipped,
+    bool WasCanceled,
+    string ProviderName,
+    List<BatchMatchProposal> Proposals);
+
 public partial class LibraryMetadataMatcher
 {
     private readonly MetadataSearchCoordinator _coordinator;
@@ -275,6 +317,262 @@ public partial class LibraryMetadataMatcher
         progress?.Report(new MatchProgress(total, total, "完成", matched, skipped));
         return new BatchMatchSummary(total, matched, skipped, provider.ProviderName);
     }
+
+    public async Task<BatchMatchPreviewResult> PreviewBatchMatchAsync(
+        IList<GameEntry> entries,
+        bool matchInfo,
+        bool matchCover,
+        string? preferredProvider = "Auto",
+        IProgress<BatchMatchPreviewProgress>? progress = null,
+        CancellationToken ct = default)
+    {
+        var provider = _coordinator.ResolveProvider(preferredProvider);
+        int total = entries.Count;
+        int completed = 0;
+        int matched = 0;
+        int unchanged = 0;
+        int skipped = 0;
+        bool wasCanceled = false;
+        var proposals = new List<BatchMatchProposal>();
+        var listLock = new object();
+
+        using var semaphore = new SemaphoreSlim(4);
+        var tasks = entries.Select(async entry =>
+        {
+            try
+            {
+                await semaphore.WaitAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                wasCanceled = true;
+                return;
+            }
+
+            try
+            {
+                if (ct.IsCancellationRequested)
+                {
+                    wasCanceled = true;
+                    return;
+                }
+
+                var (found, proposal) = await PreviewSingleAsync(entry, provider, matchInfo, matchCover, ct);
+                if (!found)
+                {
+                    Interlocked.Increment(ref skipped);
+                }
+                else if (proposal is null)
+                {
+                    Interlocked.Increment(ref unchanged);
+                }
+                else
+                {
+                    lock (listLock)
+                        proposals.Add(proposal);
+                    Interlocked.Increment(ref matched);
+                }
+
+                var done = Interlocked.Increment(ref completed);
+                progress?.Report(new BatchMatchPreviewProgress(
+                    done,
+                    total,
+                    entry.Title,
+                    Volatile.Read(ref matched),
+                    Volatile.Read(ref unchanged),
+                    Volatile.Read(ref skipped),
+                    proposal));
+            }
+            catch (OperationCanceledException)
+            {
+                wasCanceled = true;
+            }
+            catch
+            {
+                Interlocked.Increment(ref skipped);
+                var done = Interlocked.Increment(ref completed);
+                progress?.Report(new BatchMatchPreviewProgress(
+                    done,
+                    total,
+                    entry.Title,
+                    Volatile.Read(ref matched),
+                    Volatile.Read(ref unchanged),
+                    Volatile.Read(ref skipped),
+                    null));
+            }
+            finally
+            {
+                semaphore.Release();
+            }
+        }).ToList();
+
+        await Task.WhenAll(tasks);
+
+        return new BatchMatchPreviewResult(
+            Volatile.Read(ref completed),
+            total,
+            Volatile.Read(ref matched),
+            Volatile.Read(ref unchanged),
+            Volatile.Read(ref skipped),
+            wasCanceled || ct.IsCancellationRequested,
+            provider.ProviderName,
+            proposals);
+    }
+
+    private async Task<(bool Found, BatchMatchProposal? Proposal)> PreviewSingleAsync(
+        GameEntry original,
+        IGameMetadataProvider activeProvider,
+        bool matchInfo,
+        bool matchCover,
+        CancellationToken ct)
+    {
+        var steamProvider = _coordinator.Providers.FirstOrDefault(p => p.ProviderName == "Steam");
+
+        var englishQueries = BuildEnglishQueries(original.EnglishTitle);
+        var (best, bestScore) = await SearchBestCandidateAsync(activeProvider, original, englishQueries, ct);
+
+        if (best is null || bestScore < 0.80)
+        {
+            var resolvedOfficialEnglish = await TryResolveOfficialEnglishTitleAsync(original, activeProvider, steamProvider, ct);
+            if (!string.IsNullOrWhiteSpace(resolvedOfficialEnglish) &&
+                !englishQueries.Contains(resolvedOfficialEnglish, StringComparer.OrdinalIgnoreCase))
+            {
+                var (reBest, reScore) = await SearchBestCandidateAsync(
+                    activeProvider, original, new[] { resolvedOfficialEnglish }, ct);
+
+                if (reBest is not null && reScore > bestScore)
+                {
+                    best = reBest;
+                    bestScore = reScore;
+                }
+            }
+        }
+
+        if ((best is null || bestScore < 0.72) && !string.IsNullOrWhiteSpace(original.Title))
+        {
+            var (cnBest, cnScore) = await SearchBestCandidateAsync(activeProvider, original, new[] { original.Title.Trim() }, ct);
+            if (cnBest is not null && cnScore > bestScore)
+            {
+                best = cnBest;
+                bestScore = cnScore;
+            }
+        }
+
+        if ((best is null || bestScore < 0.55) && steamProvider is not null && steamProvider.ProviderName != activeProvider.ProviderName)
+        {
+            var fallbackQueries = englishQueries.Count > 0 ? englishQueries : new List<string> { original.Title.Trim() };
+            var (stBest, stScore) = await SearchBestCandidateAsync(steamProvider, original, fallbackQueries, ct);
+            if (stBest is not null && stScore >= 0.60)
+            {
+                best = stBest;
+                bestScore = stScore;
+            }
+        }
+
+        if (best is null || bestScore < 0.52)
+            return (false, null);
+
+        if (best.Source == "Bangumi" && activeProvider is BangumiMetadataProvider bgm)
+        {
+            await bgm.EnrichOriginalVersionAsync(best, ct);
+        }
+        else if (best.Source == "Steam" && steamProvider is not null)
+        {
+            var detailed = await steamProvider.GetDetailsAsync(best.ExternalId, ct);
+            if (detailed is not null) best = detailed;
+        }
+        else if (best.Source == "RAWG")
+        {
+            var detailed = await activeProvider.GetDetailsAsync(best.ExternalId, ct);
+            if (detailed is not null) best = detailed;
+        }
+
+        var simulated = CloneForPreview(original);
+        ApplyMatch(simulated, best);
+
+        var infoDiffs = matchInfo ? BuildInfoDiffLines(original, simulated) : new List<string>();
+        bool hasInfoDiff = infoDiffs.Count > 0;
+
+        string suggestedCoverUrl = string.Empty;
+        bool hasCoverDiff = false;
+        if (matchCover)
+        {
+            var resolvedCover = await ResolvePlatformCoverUrlAsync(matchInfo ? simulated : original, best.CoverUrl, ct);
+            if (!string.IsNullOrWhiteSpace(resolvedCover) &&
+                (!string.Equals(resolvedCover, original.CoverUrl, StringComparison.OrdinalIgnoreCase) ||
+                 string.IsNullOrWhiteSpace(original.LocalCoverPath)))
+            {
+                suggestedCoverUrl = resolvedCover;
+                hasCoverDiff = true;
+            }
+        }
+
+        if (!hasInfoDiff && !hasCoverDiff)
+            return (true, null);
+
+        var diffLines = new List<string>(infoDiffs);
+        if (hasCoverDiff && diffLines.Count == 0)
+            diffLines.Add("将更新为匹配到的对应平台高清封面");
+
+        var currentCover = !string.IsNullOrWhiteSpace(original.LocalCoverPath)
+            ? original.LocalCoverPath
+            : original.CoverUrl;
+
+        var proposal = new BatchMatchProposal
+        {
+            GameId = original.Id,
+            OriginalEntry = original,
+            MatchedResult = best,
+            ProviderName = best.Source,
+            ApplyInfo = hasInfoDiff,
+            ApplyCover = hasCoverDiff,
+            CurrentCoverPath = currentCover,
+            SuggestedCoverUrl = suggestedCoverUrl,
+            DiffSummary = string.Join("\n", diffLines)
+        };
+
+        return (true, proposal);
+    }
+
+    public static List<string> BuildInfoDiffLines(GameEntry before, GameEntry after)
+    {
+        var lines = new List<string>();
+        AddDiff(lines, "游戏名", before.Title, after.Title);
+        AddDiff(lines, "英文原名", before.EnglishTitle, after.EnglishTitle);
+        AddDiff(lines, "游玩版本", before.PlayedVersionTitle, after.PlayedVersionTitle);
+        AddDiff(lines, "游玩年份", before.PlayedVersionYear?.ToString(), after.PlayedVersionYear?.ToString());
+        AddDiff(lines, "原版名称", before.OriginalTitle, after.OriginalTitle);
+        AddDiff(lines, "首发平台", before.OriginalPlatforms, after.OriginalPlatforms);
+        AddDiff(lines, "首发年份", before.OriginalReleaseYear?.ToString(), after.OriginalReleaseYear?.ToString());
+        return lines;
+    }
+
+    private static void AddDiff(List<string> lines, string label, string? oldVal, string? newVal)
+    {
+        var o = (oldVal ?? string.Empty).Trim();
+        var n = (newVal ?? string.Empty).Trim();
+        if (string.Equals(o, n, StringComparison.Ordinal)) return;
+        lines.Add($"{label}：{(string.IsNullOrEmpty(o) ? "（空）" : o)} → {(string.IsNullOrEmpty(n) ? "（空）" : n)}");
+    }
+
+    private static GameEntry CloneForPreview(GameEntry src) => new()
+    {
+        Id = src.Id,
+        ListId = src.ListId,
+        Title = src.Title,
+        EnglishTitle = src.EnglishTitle,
+        PlayedVersionTitle = src.PlayedVersionTitle,
+        PlayedVersionYear = src.PlayedVersionYear,
+        PlayedPlatforms = src.PlayedPlatforms,
+        OriginalTitle = src.OriginalTitle,
+        OriginalPlatforms = src.OriginalPlatforms,
+        OriginalReleaseYear = src.OriginalReleaseYear,
+        Notes = src.Notes,
+        CoverUrl = src.CoverUrl,
+        LocalCoverPath = src.LocalCoverPath,
+        ExternalSource = src.ExternalSource,
+        ExternalId = src.ExternalId
+    };
 
     private async Task<(ExternalGameSearchResult? Best, double BestScore)> SearchBestCandidateAsync(
         IGameMetadataProvider provider,

@@ -96,7 +96,8 @@ public partial class ZgnExcelImporter : IExcelImporter
                 OriginalReleaseYear = origYear,
                 Notes = notes,
                 ShortReview = shortReview,
-                LongReview = longReview
+                LongReview = longReview,
+                ImportSource = "本地"
             });
         }
 

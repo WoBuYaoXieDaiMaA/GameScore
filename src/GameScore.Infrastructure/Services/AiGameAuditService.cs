@@ -955,6 +955,171 @@ public class AiGameAuditService
         return string.Join("\n", diffs);
     }
 
+    private static readonly JsonSerializerOptions CompactJsonOpts = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+    };
+
+    public async Task<(Dictionary<string, int> Matches, AiTokenUsage Usage)> MatchSteamGamesToLibraryAsync(
+        IReadOnlyList<SteamLibraryGame> steamGames,
+        IReadOnlyList<GameEntry> libraryGames,
+        IProgress<string>? progress = null,
+        CancellationToken ct = default)
+    {
+        var settings = _settingsAccessor();
+        if (string.IsNullOrWhiteSpace(settings.AiApiBaseUrl) || string.IsNullOrWhiteSpace(settings.AiModel))
+            throw new InvalidOperationException("请先在「设置 → API 数据源」中填写 AI API 配置。");
+
+        var matches = new Dictionary<string, int>(StringComparer.Ordinal);
+        var totalUsage = AiTokenUsage.Zero;
+        if (steamGames.Count == 0 || libraryGames.Count == 0)
+            return (matches, totalUsage);
+
+        const string systemPrompt =
+            "你是电子游戏库精准匹配专家。给定「已有榜单(library)」和「尚未匹配的Steam游戏(steam)」，找出其中真正属于同一款作品的配对。\n" +
+            "匹配原则：\n" +
+            "1. 同款作品才配对：涵盖中/英/日不同语言正式译名、地区名差异、以及同款作品的重制/复刻/加强版本（例如：Steam 的 FINAL FANTASY II = 最终幻想2 像素复刻版/像素重制版；Resident Evil 2 / BIOHAZARD RE:2 = 生化危机2 重制版；The Witcher 3: Wild Hunt = 巫师3；Persona 5 Royal = 女神异闻录5 皇家版；Trails in the Sky SC = 空之轨迹SC）。\n" +
+            "2. 严格排除非同款：外传、衍生作、手游移植、无双、试玩版、不同代数、或独立续篇绝不配对（例如：FINAL FANTASY VII EVER CRISIS ≠ 最终幻想7；Persona 5 Strikers ≠ 女神异闻录5；FF7 Rebirth ≠ FF7 Remake；Dark Souls II ≠ Dark Souls III）。\n" +
+            "3. 请逐条仔细比对每一个 steam 条目，不要遗漏明显的跨语言同款游戏，也不要胡乱凑数。\n" +
+            "4. 只输出纯 JSON 数组：[{\"appId\":\"1173780\",\"libraryId\":12}]，确实无任何匹配时输出 []，不要输出任何解释或多余文字。";
+
+        var libJson = JsonSerializer.Serialize(libraryGames.Select(g => new
+        {
+            id = g.Id,
+            t = g.Title,
+            en = string.IsNullOrWhiteSpace(g.EnglishTitle) ? null : g.EnglishTitle,
+            ver = string.IsNullOrWhiteSpace(g.PlayedVersionTitle) || g.PlayedVersionTitle == g.EnglishTitle ? null : g.PlayedVersionTitle,
+            orig = string.IsNullOrWhiteSpace(g.OriginalTitle) || g.OriginalTitle == g.EnglishTitle ? null : g.OriginalTitle,
+            y = IsValidGameYear(g.PlayedVersionYear) ? g.PlayedVersionYear : null
+        }), CompactJsonOpts);
+
+        var validLibIds = libraryGames.Select(g => g.Id).ToHashSet();
+        var validAppIds = steamGames.Select(g => g.AppId).ToHashSet(StringComparer.Ordinal);
+        var endpoint = BuildChatCompletionsEndpoint(settings.AiApiBaseUrl);
+
+        // Focused small batches (20 Steam games) + Low thinking give dramatically higher recall & precision than giant 60-item Disabled-thinking dumps
+        var configuredMode = ParseThinkingMode(settings.AiThinkingEffort);
+        var matchThinkingMode = configuredMode == AiThinkingMode.Disabled ? AiThinkingMode.Disabled : AiThinkingMode.Low;
+
+        const int batchSize = 20;
+        var batches = new List<List<SteamLibraryGame>>();
+        for (int i = 0; i < steamGames.Count; i += batchSize)
+            batches.Add(steamGames.Skip(i).Take(batchSize).ToList());
+
+        var lockObj = new object();
+        int doneBatches = 0;
+
+        async Task ProcessSteamBatchAsync(List<SteamLibraryGame> batch)
+        {
+            ct.ThrowIfCancellationRequested();
+            var steamJson = JsonSerializer.Serialize(batch.Select(g => new
+            {
+                appId = g.AppId,
+                name = g.Name,
+                cn = string.IsNullOrWhiteSpace(g.ChineseName) || g.ChineseName == g.Name ? null : g.ChineseName,
+                en = string.IsNullOrWhiteSpace(g.EnglishName) || g.EnglishName == g.Name ? null : g.EnglishName,
+                jp = string.IsNullOrWhiteSpace(g.JapaneseName) || g.JapaneseName == g.Name ? null : g.JapaneseName
+            }), CompactJsonOpts);
+
+            var userContent = $"library={libJson}\nsteam={steamJson}";
+            var messages = new object[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userContent }
+            };
+
+            var (isSuccess, statusCode, respText) = await SendChatCompletionRawAsync(
+                endpoint, settings.AiApiKey, settings.AiModel, messages,
+                temperature: 0.0, maxTokens: 4096, thinkingMode: matchThinkingMode, timeoutSeconds: 75, ct: ct);
+
+            if (!isSuccess)
+            {
+                var detail = ExtractApiErrorMessage(respText);
+                throw new HttpRequestException($"AI 判重请求失败 ({statusCode})：{(string.IsNullOrWhiteSpace(detail) ? Truncate(respText, 200) : detail)}");
+            }
+
+            using var doc = JsonDocument.Parse(respText);
+            var batchUsage = ParseTokenUsage(doc.RootElement);
+            var content = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? string.Empty;
+            var parsed = ParseSteamAiMatchResponse(content, validAppIds, validLibIds);
+
+            lock (lockObj)
+            {
+                totalUsage = totalUsage.Add(batchUsage);
+                foreach (var kv in parsed)
+                    matches[kv.Key] = kv.Value;
+                doneBatches++;
+                progress?.Report($"AI 正在补充识别未匹配游戏 ({doneBatches}/{batches.Count} 批，新发现 {matches.Count} 款)...");
+            }
+        }
+
+        // Warm up prompt cache on batch 0 (reuses systemPrompt + library JSON across remaining batches)
+        if (batches.Count > 0)
+        {
+            progress?.Report($"AI 正在补充识别未匹配游戏 (0/{batches.Count} 批)...");
+            await ProcessSteamBatchAsync(batches[0]);
+        }
+
+        if (batches.Count > 1 && !ct.IsCancellationRequested)
+        {
+            using var gate = new SemaphoreSlim(3);
+            var tasks = batches.Skip(1).Select(async batch =>
+            {
+                await gate.WaitAsync(ct);
+                try { await ProcessSteamBatchAsync(batch); }
+                finally { gate.Release(); }
+            });
+            await Task.WhenAll(tasks);
+        }
+
+        return (matches, totalUsage);
+    }
+
+    public static Dictionary<string, int> ParseSteamAiMatchResponse(
+        string rawContent,
+        ISet<string> validAppIds,
+        ISet<int> validLibraryIds)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (string.IsNullOrWhiteSpace(rawContent)) return result;
+
+        var s = rawContent.Trim();
+        int first = s.IndexOf('[');
+        int last = s.LastIndexOf(']');
+        if (first < 0 || last <= first) return result;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(s[first..(last + 1)]);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return result;
+
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object) continue;
+
+                string? appId = null;
+                if (item.TryGetProperty("appId", out var appEl))
+                    appId = appEl.ValueKind == JsonValueKind.String ? appEl.GetString() : appEl.GetRawText();
+
+                var libId = GetInt(item, "libraryId");
+                if (!string.IsNullOrWhiteSpace(appId) &&
+                    libId.HasValue &&
+                    validAppIds.Contains(appId) &&
+                    validLibraryIds.Contains(libId.Value))
+                {
+                    result[appId] = libId.Value;
+                }
+            }
+        }
+        catch
+        {
+            // Ignore malformed JSON fragment
+        }
+
+        return result;
+    }
+
     private static string ExtractJsonObject(string raw)
     {
         var s = raw.Trim();
